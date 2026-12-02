@@ -3766,40 +3766,50 @@ Modules["Core.Dashboard"] = function()
 
     	local theme = window.Theme
     	local page = tab.Page
+    	local compact = window:IsCompactViewport()
+    	local gap = compact and 10 or 12
     	local layout = page:FindFirstChildOfClass("UIListLayout")
     	if layout then
-    		layout.Padding = UDim.new(0, 12)
+    		layout.Padding = UDim.new(0, gap)
     	end
 
     	local statsRow = Helpers.Create("Frame", {
     		Name = "Stats",
     		BackgroundTransparency = 1,
-    		Size = UDim2.new(1, 0, 0, 126),
+    		Size = UDim2.new(1, 0, 0, compact and 262 or 126),
     		Parent = page,
     	})
     	Helpers.Create("UIListLayout", {
-    		FillDirection = Enum.FillDirection.Horizontal,
+    		FillDirection = compact and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal,
     		SortOrder = Enum.SortOrder.LayoutOrder,
-    		Padding = UDim.new(0, 12),
+    		Padding = UDim.new(0, gap),
     		Parent = statsRow,
     	})
-    	buildStatCard(statsRow, theme, config.Total or {})
-    	buildPeriodCard(statsRow, theme, config.Period or {})
+    	local statCard = buildStatCard(statsRow, theme, config.Total or {})
+    	local periodCard = buildPeriodCard(statsRow, theme, config.Period or {})
+    	if compact then
+    		statCard.Size = UDim2.new(1, 0, 0, 126)
+    		periodCard.Size = UDim2.new(1, 0, 0, 126)
+    	end
 
     	local bodyRow = Helpers.Create("Frame", {
     		Name = "Body",
     		BackgroundTransparency = 1,
-    		Size = UDim2.new(1, 0, 0, 310),
+    		Size = UDim2.new(1, 0, 0, compact and 630 or 310),
     		Parent = page,
     	})
     	Helpers.Create("UIListLayout", {
-    		FillDirection = Enum.FillDirection.Horizontal,
+    		FillDirection = compact and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal,
     		SortOrder = Enum.SortOrder.LayoutOrder,
-    		Padding = UDim.new(0, 12),
+    		Padding = UDim.new(0, gap),
     		Parent = bodyRow,
     	})
-    	buildChartCard(bodyRow, theme, config.Chart or {})
-    	buildTableCard(bodyRow, theme, config.Payroll or config.Table or {})
+    	local chartCard = buildChartCard(bodyRow, theme, config.Chart or {})
+    	local tableCard = buildTableCard(bodyRow, theme, config.Payroll or config.Table or {})
+    	if compact then
+    		chartCard.Size = UDim2.new(1, 0, 0, 310)
+    		tableCard.Size = UDim2.new(1, 0, 0, 310)
+    	end
 
     	return tab
     end
@@ -4140,8 +4150,9 @@ Modules["Core.Tabs"] = function()
     		Visible = false,
     		Parent = window.PageHost,
     	})
-    	Helpers.Padding(self.Page, 20, 20, 20, 20)
-    	Helpers.List(self.Page, 12)
+    	local pagePadding = window.Compact and 12 or 20
+    	Helpers.Padding(self.Page, pagePadding, pagePadding, pagePadding, pagePadding)
+    	Helpers.List(self.Page, window.Compact and 10 or 12)
 
     	local layout = self.Page:FindFirstChildOfClass("UIListLayout")
     	if layout then
@@ -4161,7 +4172,7 @@ Modules["Core.Tabs"] = function()
     		Name = self.Name,
     		BackgroundTransparency = 1,
     		Text = "",
-    		Size = UDim2.fromOffset(36, 36),
+    		Size = UDim2.fromOffset(window.RailItemSize or 36, window.RailItemSize or 36),
     		Parent = window.RailList,
     	})
     	local highlight = Helpers.Create("Frame", {
@@ -4177,14 +4188,14 @@ Modules["Core.Tabs"] = function()
     		AnchorPoint = Vector2.new(0, 0.5),
     		BackgroundColor3 = theme:Get("Accent"),
     		BackgroundTransparency = 1,
-    		Position = UDim2.new(0, -9, 0.5, 0),
-    		Size = UDim2.fromOffset(3, 14),
+    		Position = UDim2.new(0, window.Compact and -6 or -9, 0.5, 0),
+    		Size = UDim2.fromOffset(3, window.Compact and 12 or 14),
     		Parent = item,
     	})
     	Helpers.Corner(indicator, 2)
     	local gradient = Helpers.Gradient(indicator, theme:GetVerticalSequence(), 90)
 
-    	local icon = Icons.Create(self.Icon, 16, theme:Get("TextDim"), 1.5)
+    	local icon = Icons.Create(self.Icon, window.Compact and 14 or 16, theme:Get("TextDim"), 1.5)
     	icon.Position = UDim2.fromScale(0.5, 0.5)
     	icon.AnchorPoint = Vector2.new(0.5, 0.5)
     	icon.Parent = item
@@ -4725,10 +4736,33 @@ Modules["Core.Window"] = function()
     		self.AssistantName = "AI Assistant"
     	end
 
-    	local baseWidth = Helpers.Number(config.Width, 940, 680, 1800)
-    	local baseHeight = Helpers.Number(config.Height, 630, 460, 1200)
+    	local viewport = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+    	self.Compact = viewport.X < 900
+    	self.GuiInset = 0
+    	if self.Compact then
+    		local ok, inset = pcall(function()
+    			return game:GetService("GuiService"):GetGuiInset()
+    		end)
+    		if ok and inset and inset.Y then
+    			self.GuiInset = inset.Y
+    		end
+    	end
+    	local baseWidth, baseHeight
+    	if self.Compact then
+    		baseWidth = math.clamp(viewport.X - 16, 300, 560)
+    		baseHeight = math.clamp(viewport.Y - self.GuiInset - 16, 420, 920)
+    	else
+    		baseWidth = Helpers.Number(config.Width, 940, 680, 1800)
+    		baseHeight = Helpers.Number(config.Height, 630, 460, 1200)
+    	end
     	self.BaseSize = Vector2.new(baseWidth, baseHeight)
     	self.MinSize = Vector2.new(620, 440)
+    	self.TitlebarHeight = self.Compact and 52 or 56
+    	self.HeaderHeight = self.Compact and 64 or 76
+    	self.RailWidth = self.Compact and 50 or 58
+    	self.RailItemSize = self.Compact and 32 or 36
+    	self.RailInset = self.Compact and 9 or 11
+    	self.RailSpacing = self.Compact and 6 or 8
     	self.Draggable = Helpers.Boolean(config.Draggable, true)
     	self.Minimizable = Helpers.Boolean(config.Minimizable, true)
     	self.Closable = Helpers.Boolean(config.Closable, true)
@@ -4740,7 +4774,7 @@ Modules["Core.Window"] = function()
     	local playerGui = Helpers.GetPlayerGui()
     	self.Gui = Helpers.Create("ScreenGui", {
     		Name = "ArenaGui",
-    		IgnoreGuiInset = true,
+    		IgnoreGuiInset = not self.Compact,
     		ResetOnSpawn = false,
     		DisplayOrder = Helpers.Number(config.DisplayOrder, 50, 1, 9999),
     		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
@@ -4848,7 +4882,7 @@ Modules["Core.Window"] = function()
     		Name = "Titlebar",
     		Active = true,
     		BackgroundColor3 = theme:Get("BackgroundAlt"),
-    		Size = UDim2.new(1, 0, 0, 56),
+    		Size = UDim2.new(1, 0, 0, self.TitlebarHeight),
     		Parent = self.Root,
     	})
     	self.Titlebar = titlebar
@@ -4874,7 +4908,7 @@ Modules["Core.Window"] = function()
     	local brand = Helpers.Create("Frame", {
     		Name = "Brand",
     		BackgroundTransparency = 1,
-    		Size = UDim2.fromOffset(58, 56),
+    		Size = UDim2.fromOffset(self.Compact and 46 or 58, self.TitlebarHeight),
     		Parent = titlebar,
     	})
     	local brandLine = Helpers.Create("Frame", {
@@ -4896,7 +4930,7 @@ Modules["Core.Window"] = function()
     		AnchorPoint = Vector2.new(0.5, 0.5),
     		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
     		Position = UDim2.fromScale(0.5, 0.5),
-    		Size = UDim2.fromOffset(26, 26),
+    		Size = UDim2.fromOffset(self.Compact and 24 or 26, self.Compact and 24 or 26),
     		Parent = brand,
     	})
     	Helpers.Circle(logo)
@@ -4945,23 +4979,25 @@ Modules["Core.Window"] = function()
     		Parent = titlebar,
     	})
 
-    	local compactBar = self.BaseSize.X < 880
+    	local compactBar = self.Compact or self.BaseSize.X < 880
     	if compactBar then
     		self.TitleLabel.Visible = false
     		self.SubtitleLabel.Visible = false
     	end
-    	local searchX = compactBar and 72 or 196
-    	local searchWidth = self.ShowSearch and (compactBar and 168 or 206) or 0
+    	local searchX = compactBar and (self.Compact and 54 or 72) or 196
+    	local searchWidth = self.ShowSearch and (compactBar and (self.Compact and math.max(120, self.BaseSize.X - 142) or 168) or 206) or 0
+    	local searchHeight = self.Compact and 28 or 30
     	local showAssistant = self.AssistantName ~= false
     		and self.AssistantName ~= ""
+    		and not self.Compact
     		and self.BaseSize.X >= 800
 
     	if self.ShowSearch then
     		local searchFrame = Helpers.Create("Frame", {
     			Name = "Search",
     			BackgroundColor3 = theme:Get("SurfaceAlt"),
-    			Position = UDim2.fromOffset(searchX, 13),
-    			Size = UDim2.fromOffset(searchWidth, 30),
+    			Position = UDim2.fromOffset(searchX, math.floor((self.TitlebarHeight - searchHeight) / 2)),
+    			Size = UDim2.fromOffset(searchWidth, searchHeight),
     			Parent = titlebar,
     		})
     		Helpers.Corner(searchFrame, 15)
@@ -4977,7 +5013,7 @@ Modules["Core.Window"] = function()
     			ClearTextOnFocus = false,
     			Font = theme:Font("Regular"),
     			PlaceholderColor3 = theme:Get("TextDim"),
-    			PlaceholderText = "Type to search...",
+    			PlaceholderText = self.Compact and "Search" or "Type to search...",
     			Text = "",
     			TextColor3 = theme:Get("Text"),
     			TextSize = 11,
@@ -5016,7 +5052,7 @@ Modules["Core.Window"] = function()
     		Name = "Controls",
     		AnchorPoint = Vector2.new(1, 0.5),
     		BackgroundTransparency = 1,
-    		Position = UDim2.new(1, -14, 0.5, 0),
+    		Position = UDim2.new(1, self.Compact and -10 or -14, 0.5, 0),
     		Size = UDim2.fromOffset(10, 32),
     		AutomaticSize = Enum.AutomaticSize.X,
     		Parent = titlebar,
@@ -5026,7 +5062,7 @@ Modules["Core.Window"] = function()
     		VerticalAlignment = Enum.VerticalAlignment.Center,
     		HorizontalAlignment = Enum.HorizontalAlignment.Right,
     		SortOrder = Enum.SortOrder.LayoutOrder,
-    		Padding = UDim.new(0, 8),
+    		Padding = UDim.new(0, self.Compact and 6 or 8),
     		Parent = right,
     	})
     	if showAssistant then
@@ -5276,8 +5312,8 @@ Modules["Core.Window"] = function()
     	local body = Helpers.Create("Frame", {
     		Name = "Body",
     		BackgroundTransparency = 1,
-    		Position = UDim2.fromOffset(0, 56),
-    		Size = UDim2.new(1, 0, 1, -56),
+    		Position = UDim2.fromOffset(0, self.TitlebarHeight),
+    		Size = UDim2.new(1, 0, 1, -self.TitlebarHeight),
     		Parent = self.Root,
     	})
     	self.Body = body
@@ -5285,7 +5321,7 @@ Modules["Core.Window"] = function()
     	local rail = Helpers.Create("Frame", {
     		Name = "Rail",
     		BackgroundTransparency = 1,
-    		Size = UDim2.new(0, 58, 1, 0),
+    		Size = UDim2.new(0, self.RailWidth, 1, 0),
     		Parent = body,
     	})
     	local railLine = Helpers.Create("Frame", {
@@ -5305,18 +5341,18 @@ Modules["Core.Window"] = function()
     	self.RailList = Helpers.Create("Frame", {
     		Name = "Items",
     		BackgroundTransparency = 1,
-    		Position = UDim2.fromOffset(11, 16),
-    		Size = UDim2.new(0, 36, 0, 0),
+    		Position = UDim2.fromOffset(self.RailInset, self.Compact and 12 or 16),
+    		Size = UDim2.new(0, self.RailItemSize, 0, 0),
     		AutomaticSize = Enum.AutomaticSize.Y,
     		Parent = rail,
     	})
-    	Helpers.List(self.RailList, 8, false, Enum.HorizontalAlignment.Center)
+    	Helpers.List(self.RailList, self.RailSpacing, false, Enum.HorizontalAlignment.Center)
 
     	local content = Helpers.Create("Frame", {
     		Name = "Content",
     		BackgroundTransparency = 1,
-    		Position = UDim2.fromOffset(58, 0),
-    		Size = UDim2.new(1, -58, 1, 0),
+    		Position = UDim2.fromOffset(self.RailWidth, 0),
+    		Size = UDim2.new(1, -self.RailWidth, 1, 0),
     		Parent = body,
     	})
     	self.Content = content
@@ -5324,7 +5360,7 @@ Modules["Core.Window"] = function()
     	local header = Helpers.Create("Frame", {
     		Name = "Header",
     		BackgroundTransparency = 1,
-    		Size = UDim2.new(1, 0, 0, 76),
+    		Size = UDim2.new(1, 0, 0, self.HeaderHeight),
     		Parent = content,
     	})
     	self.Header = header
@@ -5336,8 +5372,9 @@ Modules["Core.Window"] = function()
     		TextSize = 11,
     		TextXAlignment = Enum.TextXAlignment.Left,
     		TextColor3 = theme:Get("TextMuted"),
-    		Position = UDim2.fromOffset(20, 12),
-    		Size = UDim2.new(1, -160, 0, 14),
+    		Position = UDim2.fromOffset(self.Compact and 14 or 20, self.Compact and 8 or 12),
+    		Size = UDim2.new(1, self.Compact and -28 or -160, 0, 14),
+    		TextTruncate = Enum.TextTruncate.AtEnd,
     		Parent = header,
     	})
     	self.WelcomeLabel = welcome
@@ -5345,8 +5382,8 @@ Modules["Core.Window"] = function()
     	local titleRow = Helpers.Create("Frame", {
     		Name = "TitleRow",
     		BackgroundTransparency = 1,
-    		Position = UDim2.fromOffset(20, 30),
-    		Size = UDim2.new(1, -180, 0, 30),
+    		Position = UDim2.fromOffset(self.Compact and 14 or 20, self.Compact and 25 or 30),
+    		Size = UDim2.new(1, self.Compact and -28 or -180, 0, self.Compact and 27 or 30),
     		Parent = header,
     	})
     	Helpers.List(titleRow, 10, true, Enum.HorizontalAlignment.Left)
@@ -5359,7 +5396,7 @@ Modules["Core.Window"] = function()
     		BackgroundTransparency = 1,
     		Font = theme:Font("Bold"),
     		Text = self.Name,
-    		TextSize = 24,
+    		TextSize = self.Compact and 20 or 24,
     		TextXAlignment = Enum.TextXAlignment.Left,
     		TextColor3 = theme:Get("Text"),
     		AutomaticSize = Enum.AutomaticSize.X,
@@ -5367,12 +5404,12 @@ Modules["Core.Window"] = function()
     		Parent = titleRow,
     	})
     	Helpers.Create("UITextSizeConstraint", {
-    		MaxTextSize = 24,
+    		MaxTextSize = self.Compact and 20 or 24,
     		MinTextSize = 10,
     		Parent = self.HeaderTitle,
     	})
 
-    	if self.PrivateAccess and self.PrivateAccess ~= "" then
+    	if self.PrivateAccess and self.PrivateAccess ~= "" and not self.Compact then
     		local pill = Helpers.Create("Frame", {
     			Name = "Access",
     			BackgroundColor3 = theme:Get("SurfaceAlt"),
@@ -5419,6 +5456,7 @@ Modules["Core.Window"] = function()
     		Position = UDim2.new(1, -20, 0, 46),
     		Size = UDim2.fromOffset(0, 34),
     		AutomaticSize = Enum.AutomaticSize.X,
+    		Visible = not self.Compact,
     		Parent = header,
     	})
     	local actionLayout = Helpers.Create("UIListLayout", {
@@ -5434,8 +5472,8 @@ Modules["Core.Window"] = function()
     	self.PageHost = Helpers.Create("Frame", {
     		Name = "Pages",
     		BackgroundTransparency = 1,
-    		Position = UDim2.fromOffset(0, 76),
-    		Size = UDim2.new(1, 0, 1, -76),
+    		Position = UDim2.fromOffset(0, self.HeaderHeight),
+    		Size = UDim2.new(1, 0, 1, -self.HeaderHeight),
     		ClipsDescendants = true,
     		Parent = content,
     	})
@@ -5789,13 +5827,14 @@ Modules["Core.Window"] = function()
     function Window:UpdateResponsive()
     	local camera = Workspace.CurrentCamera
     	local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
-    	local padding = 28
+    	local padding = self.Compact and 8 or 28
     	local scale = math.min(1, (viewport.X - padding) / self.BaseSize.X, (viewport.Y - padding) / self.BaseSize.Y)
-    	local clamped = math.clamp(scale, 0.4, 1)
+    	local clamped = math.clamp(scale, 0.3, 1)
     	self.Scale.Scale = clamped
-    	self.Stage.Size = UDim2.fromScale(1 / clamped, 1 / clamped)
+    	self.Stage.Size = UDim2.fromScale(1, 1)
+    	self.Root.Position = UDim2.fromScale(0.5, 0.5)
     	self.IsCompact = viewport.X < 900
-    	self.Root.Size = UDim2.fromOffset(self.BaseSize.X, self.Minimized and 56 or self.BaseSize.Y)
+    	self.Root.Size = UDim2.fromOffset(self.BaseSize.X, self.Minimized and self.TitlebarHeight or self.BaseSize.Y)
     	if self.DragConnection then
     		self.DragConnection:Clamp()
     	end
@@ -5811,7 +5850,7 @@ Modules["Core.Window"] = function()
     	end
     	self.Opened = true
     	self.Root.Visible = true
-    	local openHeight = self.Minimized and 56 or self.BaseSize.Y
+    	local openHeight = self.Minimized and self.TitlebarHeight or self.BaseSize.Y
     	self.Root.Size = UDim2.fromOffset(self.BaseSize.X * 0.92, openHeight * 0.92)
     	Animations.Tween(self.Root, {
     		Size = UDim2.fromOffset(self.BaseSize.X, openHeight),
@@ -5824,7 +5863,7 @@ Modules["Core.Window"] = function()
     	end
     	self.Opened = false
     	self:ClosePopup()
-    	local closedHeight = self.Minimized and 56 or self.BaseSize.Y
+    	local closedHeight = self.Minimized and self.TitlebarHeight or self.BaseSize.Y
     	Animations.Tween(self.Root, {
     		Size = UDim2.fromOffset(self.BaseSize.X * 0.9, closedHeight * 0.9),
     	}, 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -5852,7 +5891,7 @@ Modules["Core.Window"] = function()
     	self.MinimizedSignal:Fire(true)
     	self:ClosePopup()
     	Animations.Tween(self.Root, {
-    		Size = UDim2.fromOffset(self.BaseSize.X, 56),
+    		Size = UDim2.fromOffset(self.BaseSize.X, self.TitlebarHeight),
     	}, 0.26, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
     end
 

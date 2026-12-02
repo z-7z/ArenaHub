@@ -34,8 +34,9 @@ function Tabs.new(window, config)
 		Visible = false,
 		Parent = window.PageHost,
 	})
-	Helpers.Padding(self.Page, 20, 20, 20, 20)
-	Helpers.List(self.Page, 12)
+	local pagePadding = window.Compact and 12 or 20
+	Helpers.Padding(self.Page, pagePadding, pagePadding, pagePadding, pagePadding)
+	Helpers.List(self.Page, window.Compact and 10 or 12)
 
 	local layout = self.Page:FindFirstChildOfClass("UIListLayout")
 	if layout then
@@ -55,7 +56,7 @@ function Tabs:CreateRailItem()
 		Name = self.Name,
 		BackgroundTransparency = 1,
 		Text = "",
-		Size = UDim2.fromOffset(36, 36),
+		Size = UDim2.fromOffset(window.RailItemSize or 36, window.RailItemSize or 36),
 		Parent = window.RailList,
 	})
 	local highlight = Helpers.Create("Frame", {
@@ -71,14 +72,14 @@ function Tabs:CreateRailItem()
 		AnchorPoint = Vector2.new(0, 0.5),
 		BackgroundColor3 = theme:Get("Accent"),
 		BackgroundTransparency = 1,
-		Position = UDim2.new(0, -9, 0.5, 0),
-		Size = UDim2.fromOffset(3, 14),
+		Position = UDim2.new(0, window.Compact and -6 or -9, 0.5, 0),
+		Size = UDim2.fromOffset(3, window.Compact and 12 or 14),
 		Parent = item,
 	})
 	Helpers.Corner(indicator, 2)
 	local gradient = Helpers.Gradient(indicator, theme:GetVerticalSequence(), 90)
 
-	local icon = Icons.Create(self.Icon, 16, theme:Get("TextDim"), 1.5)
+	local icon = Icons.Create(self.Icon, window.Compact and 14 or 16, theme:Get("TextDim"), 1.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Parent = item
