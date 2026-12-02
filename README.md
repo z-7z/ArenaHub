@@ -13,7 +13,7 @@ A 1:1 interactive **HTML / CSS / JavaScript prototype** is included in `web-prot
 - Premium dark dashboard aesthetic with four built-in themes and custom theme support.
 - Native Luau implementation: Frames, TextLabels, UIGradient, UIStroke, TweenService and UserInputService only.
 - 18 reusable components with a consistent, chainable API.
-- Draggable, minimizable, closable window with animated open/close and responsive scaling.
+- Draggable, minimizable, closable window with animated open/close, fit-to-screen scaling and a dedicated phone layout.
 - Complete dashboard and settings page builders (stat cards, payroll timeline, expense chart, payroll table, live appearance controls).
 - Notification service with history, four corner positions, progress bars and hover pause.
 - Custom tooltips, global search filtering, keybind recording and a toggle hotkey.
@@ -150,7 +150,11 @@ local Window = Arena:CreateWindow({
 | `Window:FocusSearch()` | Focuses the header search field. |
 | `Window:Notify(config)` | Forwards to the notification service. |
 | `Window:SetTheme(name)` / `Window:SetAccent(colour)` | Live appearance changes. |
-| `Window:IsCompactViewport()` | `true` when the viewport is narrow. |
+| `Window:IsCompactViewport()` | `true` when the viewport is narrower than 900 px (phone layout). |
+
+### Responsive behaviour
+
+The window always fits the current viewport. Above 900 px it uses the 940 × 630 desktop canvas and scales down on demand; below 900 px it switches to the phone canvas, which fills the screen, uses a shorter titlebar and header, a slimmer rail, tighter page padding and a stacked dashboard. The layout is chosen when the window is created, so restart the script after rotating a device to rebuild it for the new orientation.
 | `Window:GetGui()` | The backing `ScreenGui`. |
 | `Window:Destroy()` | Removes the GUI and disconnects everything. |
 
@@ -518,7 +522,7 @@ python3 tools/build.py            # regenerate dist/ArenaGui.luau
 python3 tools/smoke_test.py       # run the headless runtime suite (requires lupa)
 ```
 
-The smoke test executes the bundled library against a mock Roblox API: it creates a window, every component, the dashboard, notifications, popups, dropdown menus, keybind recording and window state, then loads all three examples. **40 checks, 0 failures.**
+The smoke test executes the bundled library against a mock Roblox API: it creates a window, every component, the dashboard, notifications, popups, dropdown menus, keybind recording and window state, then loads all three examples. **41 checks, 0 failures.**
 
 `tools/smoke_test.py` requires Python with the `lupa` package:
 

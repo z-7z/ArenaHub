@@ -1042,40 +1042,50 @@ function Dashboard.Build(window, config)
 
 	local theme = window.Theme
 	local page = tab.Page
+	local compact = window:IsCompactViewport()
+	local gap = compact and 10 or 12
 	local layout = page:FindFirstChildOfClass("UIListLayout")
 	if layout then
-		layout.Padding = UDim.new(0, 12)
+		layout.Padding = UDim.new(0, gap)
 	end
 
 	local statsRow = Helpers.Create("Frame", {
 		Name = "Stats",
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 126),
+		Size = UDim2.new(1, 0, 0, compact and 262 or 126),
 		Parent = page,
 	})
 	Helpers.Create("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
+		FillDirection = compact and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal,
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 12),
+		Padding = UDim.new(0, gap),
 		Parent = statsRow,
 	})
-	buildStatCard(statsRow, theme, config.Total or {})
-	buildPeriodCard(statsRow, theme, config.Period or {})
+	local statCard = buildStatCard(statsRow, theme, config.Total or {})
+	local periodCard = buildPeriodCard(statsRow, theme, config.Period or {})
+	if compact then
+		statCard.Size = UDim2.new(1, 0, 0, 126)
+		periodCard.Size = UDim2.new(1, 0, 0, 126)
+	end
 
 	local bodyRow = Helpers.Create("Frame", {
 		Name = "Body",
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 310),
+		Size = UDim2.new(1, 0, 0, compact and 630 or 310),
 		Parent = page,
 	})
 	Helpers.Create("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
+		FillDirection = compact and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal,
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 12),
+		Padding = UDim.new(0, gap),
 		Parent = bodyRow,
 	})
-	buildChartCard(bodyRow, theme, config.Chart or {})
-	buildTableCard(bodyRow, theme, config.Payroll or config.Table or {})
+	local chartCard = buildChartCard(bodyRow, theme, config.Chart or {})
+	local tableCard = buildTableCard(bodyRow, theme, config.Payroll or config.Table or {})
+	if compact then
+		chartCard.Size = UDim2.new(1, 0, 0, 310)
+		tableCard.Size = UDim2.new(1, 0, 0, 310)
+	end
 
 	return tab
 end
