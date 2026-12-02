@@ -154,7 +154,9 @@ local Window = Arena:CreateWindow({
 
 ### Responsive behaviour
 
-The window always fits the current viewport. Above 900 px it uses the 940 × 630 desktop canvas and scales down on demand; below 900 px it switches to the phone canvas, which fills the screen, uses a shorter titlebar and header, a slimmer rail, tighter page padding and a stacked dashboard. The layout is chosen when the window is created, so restart the script after rotating a device to rebuild it for the new orientation.
+The window always fits the current viewport. Above 900 px it uses the 940 × 630 desktop canvas and scales down on demand; below 900 px it switches to the phone canvas, which fills the screen, uses a shorter titlebar and header, a slimmer rail, tighter page padding, an icon-only theme button and a stacked dashboard. The layout is chosen when the window is created, so restart the script after rotating a device to rebuild it for the new orientation.
+
+On the phone layout the titlebar controls never overlap the search field, the minimize button toggles between collapsed and full height, tapping the collapsed titlebar restores it, and closing the window leaves a round launcher in the bottom right corner so it can be reopened without a keyboard.
 | `Window:GetGui()` | The backing `ScreenGui`. |
 | `Window:Destroy()` | Removes the GUI and disconnects everything. |
 

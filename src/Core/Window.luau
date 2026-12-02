@@ -73,7 +73,7 @@ function Window.new(arena, config)
 	end
 	local baseWidth, baseHeight
 	if self.Compact then
-		baseWidth = math.clamp(viewport.X - 16, 300, 560)
+		baseWidth = math.clamp(viewport.X - 16, 320, 900)
 		baseHeight = math.clamp(viewport.Y - self.GuiInset - 16, 420, 920)
 	else
 		baseWidth = Helpers.Number(config.Width, 940, 680, 1800)
@@ -123,6 +123,27 @@ function Window.new(arena, config)
 		Size = UDim2.fromOffset(self.BaseSize.X, self.BaseSize.Y),
 	}, 0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 
+	task.defer(function()
+		if self.Destroyed or not self.Root then
+			return
+		end
+		if self.Opened and not self.Minimized and self.Root.Size.Y.Offset < self.BaseSize.Y * 0.5 then
+			self.Root.Size = UDim2.fromOffset(self.BaseSize.X, self.BaseSize.Y)
+		end
+		if self.Body then
+			self.Body.Visible = true
+		end
+		if self.Content then
+			self.Content.Visible = true
+		end
+		if self.Header then
+			self.Header.Visible = true
+		end
+		if self.PageHost then
+			self.PageHost.Visible = true
+		end
+	end)
+
 	return self
 end
 
@@ -146,6 +167,45 @@ function Window:BuildRoot()
 		Parent = self.Stage,
 	})
 	Helpers.Corner(self.Root, 20)
+	if self.Compact then
+		local launcher = Helpers.Create("TextButton", {
+			Name = "Launcher",
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -18, 1, -18),
+			Size = UDim2.fromOffset(52, 52),
+			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+			AutoButtonColor = false,
+			Text = "",
+			Visible = false,
+			ZIndex = 90,
+			Parent = self.Gui,
+		})
+		Helpers.Circle(launcher)
+		Helpers.Stroke(launcher, theme:Get("BorderStrong"), 1, 0.25)
+		local launcherGradient = Helpers.Gradient(launcher, theme:GetSequence(), 35)
+		local launcherInner = Helpers.Create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(38, 38),
+			BackgroundColor3 = theme:Get("Background"),
+			Parent = launcher,
+		})
+		Helpers.Circle(launcherInner)
+		local launcherIcon = Icons.Create("sparkle", 18, theme:Get("Text"), 1.6)
+		launcherIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		launcherIcon.Position = UDim2.fromScale(0.5, 0.5)
+		launcherIcon.Parent = launcherInner
+		self.Cleanup:Add(launcher)
+		self.Cleanup:Add(theme:Bind(function(colors)
+			launcherGradient.Color = self.Theme:GetSequence()
+			launcherInner.BackgroundColor3 = colors.Background
+			Icons.SetColor(launcherIcon, colors.Text)
+		end))
+		launcher.MouseButton1Click:Connect(function()
+			self:Open()
+		end)
+		self.Launcher = launcher
+	end
 	self.Stroke = Helpers.Stroke(self.Root, theme:Get("BorderStrong"), 1, 0.35)
 	self.BackgroundGradient = Helpers.Gradient(
 		self.Root,
@@ -309,7 +369,17 @@ function Window:BuildTitlebar()
 		self.SubtitleLabel.Visible = false
 	end
 	local searchX = compactBar and (self.Compact and 54 or 72) or 196
-	local searchWidth = self.ShowSearch and (compactBar and (self.Compact and math.max(120, self.BaseSize.X - 142) or 168) or 206) or 0
+	local searchWidth
+	if self.Compact then
+		searchWidth = math.max(88, self.BaseSize.X - 54 - 250)
+	elseif compactBar then
+		searchWidth = 168
+	else
+		searchWidth = 206
+	end
+	if not self.ShowSearch then
+		searchWidth = 0
+	end
 	local searchHeight = self.Compact and 28 or 30
 	local showAssistant = self.AssistantName ~= false
 		and self.AssistantName ~= ""
@@ -449,29 +519,38 @@ function Window:BuildTitlebar()
 		BackgroundTransparency = 1,
 		AutoButtonColor = false,
 		Text = "",
-		Size = UDim2.fromOffset(96, 30),
+		Size = UDim2.fromOffset(self.Compact and 30 or 96, 30),
 		LayoutOrder = 2,
 		Parent = right,
 	})
 	local themeIcon = Icons.Create("palette", 14, theme:Get("Text"), 1.4)
 	themeIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-	themeIcon.Position = UDim2.new(0, 10, 0.5, 0)
+	if self.Compact then
+		themeIcon.Position = UDim2.fromScale(0.5, 0.5)
+	else
+		themeIcon.Position = UDim2.new(0, 10, 0.5, 0)
+	end
 	themeIcon.Parent = themeButton
-	local themeLabel = Helpers.Label({
-		Font = theme:Font("Medium"),
-		Text = THEME_LABELS[self.Theme.name] or "Dark Mode",
-		TextSize = 11,
-		TextColor3 = theme:Get("Text"),
-		Position = UDim2.fromOffset(22, 0),
-		Size = UDim2.new(1, -22, 1, 0),
-		Parent = themeButton,
-	})
+	local themeLabel
+	if not self.Compact then
+		themeLabel = Helpers.Label({
+			Font = theme:Font("Medium"),
+			Text = THEME_LABELS[self.Theme.name] or "Dark Mode",
+			TextSize = 11,
+			TextColor3 = theme:Get("Text"),
+			Position = UDim2.fromOffset(22, 0),
+			Size = UDim2.new(1, -22, 1, 0),
+			Parent = themeButton,
+		})
+	end
 	self.ThemeButton = themeButton
 	self.ThemeLabel = themeLabel
 	self.Cleanup:Add(theme:Bind(function(colors)
 		Icons.SetColor(themeIcon, colors.Text)
-		themeLabel.TextColor3 = colors.Text
-		themeLabel.Text = THEME_LABELS[self.Theme.name] or self.Theme.name
+		if themeLabel then
+			themeLabel.TextColor3 = colors.Text
+			themeLabel.Text = THEME_LABELS[self.Theme.name] or self.Theme.name
+		end
 	end))
 	themeButton.MouseButton1Click:Connect(function()
 		self.Arena:CycleTheme()
@@ -604,15 +683,19 @@ function Window:BuildTitlebar()
 
 	if self.Minimizable then
 		local minimize = self:CreateIconButton(right, "minus", "Minimize", function()
-			self:Minimize()
-		end, 26)
+			if self.Minimized then
+				self:Restore()
+			else
+				self:Minimize()
+			end
+		end, self.Compact and 30 or 26)
 		minimize.LayoutOrder = 5
 	end
 
 	if self.Closable then
 		local close = self:CreateIconButton(right, "close", "Close", function()
 			self:Close()
-		end, 26)
+		end, self.Compact and 30 or 26)
 		close.LayoutOrder = 6
 		close.MouseEnter:Connect(function()
 			Animations.Tween(close, {
@@ -620,6 +703,12 @@ function Window:BuildTitlebar()
 			}, 0.16)
 		end)
 	end
+
+	titlebar.MouseButton1Click:Connect(function()
+		if self.Minimized then
+			self:Restore()
+		end
+	end)
 
 	if self.Draggable then
 		self.DragConnection = Dragging.Bind(self.Root, titlebar, {
@@ -1032,7 +1121,9 @@ function Window:BindTheme()
 		self.SubtitleLabel.TextColor3 = colors.TextDim
 		self.WelcomeLabel.TextColor3 = colors.TextMuted
 		self.HeaderTitle.TextColor3 = colors.Text
-		self.ThemeLabel.TextColor3 = colors.Text
+		if self.ThemeLabel then
+			self.ThemeLabel.TextColor3 = colors.Text
+		end
 	end))
 end
 
@@ -1174,6 +1265,9 @@ function Window:Open()
 	end
 	self.Opened = true
 	self.Root.Visible = true
+	if self.Launcher then
+		self.Launcher.Visible = false
+	end
 	local openHeight = self.Minimized and self.TitlebarHeight or self.BaseSize.Y
 	self.Root.Size = UDim2.fromOffset(self.BaseSize.X * 0.92, openHeight * 0.92)
 	Animations.Tween(self.Root, {
@@ -1191,6 +1285,9 @@ function Window:Close()
 	Animations.Tween(self.Root, {
 		Size = UDim2.fromOffset(self.BaseSize.X * 0.9, closedHeight * 0.9),
 	}, 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	if self.Launcher then
+		self.Launcher.Visible = true
+	end
 	task.delay(0.22, function()
 		if not self.Opened and self.Root then
 			self.Root.Visible = false
