@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Arena Gui — Premium Interface</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/tokens.css" />
+<link rel="stylesheet" href="css/base.css" />
+<link rel="stylesheet" href="css/layout.css" />
+<link rel="stylesheet" href="css/components.css" />
+<link rel="stylesheet" href="css/dashboard.css" />
+<link rel="stylesheet" href="css/settings.css" />
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="window" id="window" data-open="false">
+    <div class="window-glow"></div>
+
+    <header class="titlebar" id="titlebar">
+      <div class="brand">
+        <div class="brand-mark">
+          <span></span>
+        </div>
+      </div>
+
+      <div class="titlebar-main">
+        <label class="search-field" data-tooltip="Search the interface">
+          <i data-icon="search" class="icon"></i>
+          <input id="global-search" type="text" placeholder="Type to search..." spellcheck="false" autocomplete="off" />
+          <kbd class="search-key">Ctrl K</kbd>
+        </label>
+
+        <button class="assistant-chip" id="assistant-chip" type="button" data-tooltip="Ask the Arena assistant">
+          <i data-icon="sparkle" class="icon"></i>
+          <span>AI Assistant</span>
+        </button>
+
+        <div class="titlebar-right">
+          <button class="mode-switch" id="mode-switch" type="button" data-tooltip="Switch the interface theme">
+            <span class="mode-switch-label" id="mode-label">Dark Mode</span>
+            <span class="switch" data-on="true"><span class="switch-knob"></span></span>
+          </button>
+
+          <button class="icon-button ghost" id="bell-button" type="button" data-tooltip="Notifications">
+            <i data-icon="bell" class="icon"></i>
+            <span class="dot"></span>
+          </button>
+
+          <div class="avatar" data-tooltip="Athan Reeves">
+            <span class="avatar-ring"><span class="avatar-core">AR</span></span>
+            <span class="presence"></span>
+          </div>
+
+          <button class="window-control" id="minimize-button" type="button" data-tooltip="Minimize">
+            <i data-icon="minus" class="icon"></i>
+          </button>
+          <button class="window-control danger" id="close-button" type="button" data-tooltip="Close">
+            <i data-icon="close" class="icon"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="shell" id="shell">
+      <aside class="rail" id="rail">
+        <div class="rail-group">
+          <button class="rail-item active" data-page="dashboard" type="button" data-tooltip="Dashboard">
+            <i data-icon="home" class="icon"></i>
+          </button>
+          <button class="rail-item" data-page="analytics" type="button" data-tooltip="Analytics">
+            <i data-icon="chart" class="icon"></i>
+          </button>
+          <button class="rail-item" data-page="employees" type="button" data-tooltip="Employees">
+            <i data-icon="users" class="icon"></i>
+          </button>
+        </div>
+        <div class="rail-divider"></div>
+        <div class="rail-group">
+          <button class="rail-item" data-page="components" type="button" data-tooltip="Components">
+            <i data-icon="grid" class="icon"></i>
+          </button>
+          <button class="rail-item" data-page="settings" type="button" data-tooltip="Settings">
+            <i data-icon="gear" class="icon"></i>
+          </button>
+        </div>
+        <div class="rail-spacer"></div>
+        <button class="rail-item" id="help-button" type="button" data-tooltip="Keyboard shortcuts">
+          <i data-icon="help" class="icon"></i>
+        </button>
+      </aside>
+
+      <div class="viewport" id="viewport">
+        <section class="page active" data-page="dashboard">
+          <div class="page-head">
+            <div class="page-head-text">
+              <p class="eyebrow">Welcome back, Athan <span class="wave">👋</span></p>
+              <div class="title-row">
+                <h1>Dashboard Overview</h1>
+                <span class="tag tag-lock"><i data-icon="lock" class="icon"></i> HRID Private Access</span>
+              </div>
+            </div>
+            <div class="page-head-actions">
+              <button class="icon-button" id="layout-button" type="button" data-tooltip="Customize layout">
+                <i data-icon="dots" class="icon"></i>
+              </button>
+              <button class="button primary" id="report-button" type="button">
+                <span>Create a Report</span>
+                <span class="button-arrow"><i data-icon="arrow-up-right" class="icon"></i></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-top">
+            <article class="card stat-card" data-search="total payroll expenses now budget">
+              <div class="card-head">
+                <h3 class="card-title">Total Payroll Expenses</h3>
+                <span class="pill">Now</span>
+              </div>
+              <div class="stat-value" id="stat-value">$3.049K</div>
+              <div class="stat-meta">
+                <span class="badge up" id="stat-delta"><i data-icon="arrow-up" class="icon"></i> 2.3%</span>
+                <span class="muted">This month (May 2024)</span>
+              </div>
+            </article>
+
+            <article class="card period-card" data-search="payroll period breakdown working days hours">
+              <div class="card-head">
+                <h3 class="card-title">Payroll Period Breakdown</h3>
+                <div class="period-stats">
+                  <div class="period-stat"><strong>21</strong><span>Working days</span></div>
+                  <div class="period-sep">|</div>
+                  <div class="period-stat"><strong>168</strong><span>Working hours</span></div>
+                </div>
+              </div>
+
+              <div class="timeline" id="timeline">
+                <div class="timeline-track">
+                  <div class="timeline-today" style="--at: 58%">Today</div>
+                  <div class="timeline-bar">
+                    <div class="timeline-fill" id="timeline-fill" style="--progress: 58%">
+                      <span class="segment-label">Jan 1st - 31st</span>
+                    </div>
+                    <div class="timeline-soft" style="--from: 58%; --to: 86%">
+                      <span class="segment-label">Feb 1st - 5th</span>
+                    </div>
+                    <div class="timeline-hatch" style="--from: 86%">
+                      <span class="segment-chip">Feb 8th</span>
+                    </div>
+                    <div class="timeline-handle" id="timeline-handle" style="--at: 58%">
+                      <span class="timeline-handle-label">25th</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="timeline-footer">
+                  <span class="active">Pay Period</span>
+                  <span>Processing</span>
+                  <span>Payday</span>
+                </div>
+              </div>
+
+            </article>
+          </div>
+
+          <div class="grid grid-main">
+            <article class="card chart-card" data-search="payroll expenses breakdown base salary overtime bonuses chart">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">Payroll Expenses Breakdown</h3>
+                </div>
+                <div class="card-tools">
+                  <button class="icon-button small" type="button" data-tooltip="Expand chart" data-chart-expand>
+                    <i data-icon="arrow-up-right" class="icon"></i>
+                  </button>
+                  <button class="icon-button small" type="button" data-tooltip="Chart options" data-chart-options>
+                    <i data-icon="dots" class="icon"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="chart-body">
+                <div class="chart" id="expense-chart">
+                  <div class="chart-bars" id="chart-bars"></div>
+                  <div class="chart-axis" id="chart-axis"></div>
+                  <div class="chart-tooltip" id="chart-tooltip">
+                    <div class="tooltip-head">
+                      <div class="tooltip-icon"><i data-icon="pie" class="icon"></i></div>
+                      <div>
+                        <strong>Expenses Breakdown</strong>
+                        <span class="muted" id="tooltip-month">March 2024</span>
+                      </div>
+                    </div>
+                    <div class="tooltip-rows" id="tooltip-rows"></div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="card table-card" data-search="recent payroll employees attendance retirement table">
+              <div class="mini-tabs" id="table-tabs">
+                <button class="mini-tab active" data-view="recent" type="button">Recent Payroll</button>
+                <button class="mini-tab" data-view="employees" type="button">Employees</button>
+                <button class="mini-tab" data-view="attendance" type="button">Attendance</button>
+                <button class="mini-tab" data-view="retirement" type="button">Retirement</button>
+              </div>
+
+              <div class="table-toolbar">
+                <label class="mini-search">
+                  <i data-icon="search" class="icon"></i>
+                  <input id="table-search" type="text" placeholder="Search by employee name..." />
+                </label>
+                <div class="sort-wrap">
+                  <button class="mini-sort" id="sort-button" type="button">
+                    <span id="sort-label">Sort by</span>
+                    <i data-icon="chevron-down" class="icon"></i>
+                  </button>
+                  <div class="dropdown-menu" id="sort-menu">
+                    <button class="dropdown-item active" data-sort="name" type="button">Name</button>
+                    <button class="dropdown-item" data-sort="salary" type="button">Salary</button>
+                    <button class="dropdown-item" data-sort="status" type="button">Status</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="table">
+                <div class="table-head">
+                  <span>Employee Name</span>
+                  <span>Salary</span>
+                  <span>Status</span>
+                </div>
+                <div class="table-body" id="table-body"></div>
+              </div>
+
+              <div class="table-footer">
+                <div>
+                  <p class="table-footer-title">See All Data Here</p>
+                  <p class="muted small">12 records in this cycle</p>
+                </div>
+                <button class="button light small-button" id="see-more" type="button">See More</button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page" data-page="analytics">
+          <div class="page-head">
+            <div class="page-head-text">
+              <p class="eyebrow">Insights</p>
+              <div class="title-row">
+                <h1>Analytics</h1>
+                <span class="tag">Live</span>
+              </div>
+            </div>
+            <div class="page-head-actions">
+              <button class="button ghost" id="export-button" type="button">
+                <i data-icon="download" class="icon"></i><span>Export</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-top">
+            <article class="card">
+              <div class="card-head"><h3 class="card-title">Average Salary</h3><span class="pill">Quarter</span></div>
+              <div class="stat-value">$5.42K</div>
+              <div class="stat-meta"><span class="badge up"><i data-icon="arrow-up" class="icon"></i> 4.1%</span><span class="muted">vs previous quarter</span></div>
+            </article>
+            <article class="card">
+              <div class="card-head"><h3 class="card-title">Active Employees</h3><span class="pill">Live</span></div>
+              <div class="stat-value" id="active-count">128</div>
+              <div class="stat-meta"><span class="badge up"><i data-icon="arrow-up" class="icon"></i> 12</span><span class="muted">new hires this cycle</span></div>
+            </article>
+          </div>
+
+          <div class="grid grid-main">
+            <article class="card">
+              <div class="card-head">
+                <h3 class="card-title">Monthly Distribution</h3>
+                <div class="legend">
+                  <span><i class="legend-dot accent"></i>Base salary</span>
+                  <span><i class="legend-dot soft"></i>Overtime</span>
+                </div>
+              </div>
+              <div class="bars-dual" id="analytics-bars"></div>
+            </article>
+            <article class="card">
+              <div class="card-head"><h3 class="card-title">Department Split</h3></div>
+              <div class="donut-wrap">
+                <div class="donut"><span class="donut-hole"><strong>128</strong><small>Staff</small></span></div>
+                <div class="donut-legend" id="donut-legend"></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page" data-page="employees">
+          <div class="page-head">
+            <div class="page-head-text">
+              <p class="eyebrow">Directory</p>
+              <div class="title-row">
+                <h1>Employees</h1>
+                <span class="tag tag-lock"><i data-icon="lock" class="icon"></i> Restricted</span>
+              </div>
+            </div>
+            <div class="page-head-actions">
+              <button class="button primary" id="add-employee" type="button">
+                <span>Add Employee</span>
+                <span class="button-arrow"><i data-icon="plus" class="icon"></i></span>
+              </button>
+            </div>
+          </div>
+
+          <article class="card directory-card">
+            <div class="table-toolbar">
+              <h3 class="card-title">Payroll Directory</h3>
+              <div class="toolbar-right">
+                <label class="mini-search">
+                  <i data-icon="search" class="icon"></i>
+                  <input id="directory-search" type="text" placeholder="Search by employee name..." />
+                </label>
+                <div class="dropdown" id="department-filter">
+                  <button class="select" type="button" data-dropdown-trigger>
+                    <span data-dropdown-value>All departments</span>
+                    <i data-icon="chevron-down" class="icon"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="table directory-table">
+              <div class="table-head">
+                <span>Employee Name</span>
+                <span>Department</span>
+                <span>Salary</span>
+                <span>Status</span>
+              </div>
+              <div class="table-body" id="directory-body"></div>
+            </div>
+            <div class="directory-footer">
+              <span class="muted small" id="directory-count"></span>
+              <div class="pager">
+                <button class="icon-button small" id="page-prev" type="button"><i data-icon="chevron-left" class="icon"></i></button>
+                <span class="pager-label" id="page-label">1 / 2</span>
+                <button class="icon-button small" id="page-next" type="button"><i data-icon="chevron-right" class="icon"></i></button>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="page" data-page="components">
+          <div class="page-head">
+            <div class="page-head-text">
+              <p class="eyebrow">Library showcase</p>
+              <div class="title-row">
+                <h1>Components</h1>
+                <span class="tag">18 Elements</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="component-grid">
+            <article class="card section-card">
+              <h3 class="card-title">Buttons</h3>
+              <p class="card-subtitle">Primary, secondary, ghost and destructive actions.</p>
+              <div class="row-wrap">
+                <button class="button primary demo-button" type="button"><span>Primary</span><span class="button-arrow"><i data-icon="arrow-up-right" class="icon"></i></span></button>
+                <button class="button light" type="button">Light</button>
+                <button class="button ghost" type="button"><i data-icon="download" class="icon"></i><span>Ghost</span></button>
+                <button class="button danger" type="button">Danger</button>
+                <button class="button primary" disabled type="button">Disabled</button>
+              </div>
+            </article>
+
+            <article class="card section-card">
+              <h3 class="card-title">Toggles</h3>
+              <p class="card-subtitle">Stateful switches with callbacks.</p>
+              <div class="setting-row">
+                <div><p class="setting-name">Animations</p><p class="muted small">Smooth transitions across the window</p></div>
+                <button class="switch" data-toggle="animations" data-on="true" type="button"><span class="switch-knob"></span></button>
+              </div>
+              <div class="setting-row">
+                <div><p class="setting-name">Auto Save</p><p class="muted small">Persist settings to disk</p></div>
+                <button class="switch" data-toggle="autosave" data-on="false" type="button"><span class="switch-knob"></span></button>
+              </div>
+            </article>
+
+            <article class="card section-card">
+              <h3 class="card-title">Sliders</h3>
+              <p class="card-subtitle">Continuous and stepped values.</p>
+              <div class="slider-block">
+                <div class="slider-head"><span>Opacity</span><span class="value-chip" id="opacity-value">100</span></div>
+                <div class="slider" data-slider="opacity" data-store="opacity" data-min="0" data-max="100" data-value="100" tabindex="0">
+                  <div class="slider-track"><div class="slider-fill"></div></div>
+                  <div class="slider-thumb"></div>
+                </div>
+              </div>
+              <div class="slider-block">
+                <div class="slider-head"><span>Corner radius</span><span class="value-chip" id="radius-value">14</span></div>
+                <div class="slider" data-slider="radius" data-store="radius" data-min="0" data-max="28" data-value="14" tabindex="0">
+                  <div class="slider-track"><div class="slider-fill"></div></div>
+                  <div class="slider-thumb"></div>
+                </div>
+              </div>
+            </article>
+
+            <article class="card section-card">
+              <h3 class="card-title">Inputs</h3>
+              <p class="card-subtitle">Text fields and search bars.</p>
+              <label class="field">
+                <span class="field-label">Display name</span>
+                <input class="input" id="input-name" type="text" value="Arena Gui" />
+              </label>
+              <label class="field">
+                <span class="field-label">Webhook</span>
+                <input class="input" type="text" placeholder="https://..." />
+              </label>
+              <label class="mini-search wide">
+                <i data-icon="search" class="icon"></i>
+                <input type="text" placeholder="Search components..." />
+              </label>
+            </article>
+
+            <article class="card section-card">
+              <h3 class="card-title">Dropdowns</h3>
+              <p class="card-subtitle">Single and multi selection.</p>
+              <div class="field">
+                <span class="field-label">Theme preset</span>
+                <div class="dropdown" data-select id="theme-select">
+                  <button class="select" type="button" data-dropdown-trigger>
+                    <span data-dropdown-value>Dark</span>
+                    <i data-icon="chevron-down" class="icon"></i>
+                  </button>
+                  <div class="dropdown-menu">
+                    <button class="dropdown-item active" data-value="Dark" type="button">Dark</button>
+                    <button class="dropdown-item" data-value="Midnight" type="button">Midnight</button>
+                    <button class="dropdown-item" data-value="Amethyst" type="button">Amethyst</button>
+                    <button class="dropdown-item" data-value="Light" type="button">Light</button>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <span class="field-label">Notifications</span>
+                <div class="dropdown multi" data-multi>
+                  <button class="select" type="button" data-dropdown-trigger>
+                    <span data-dropdown-value>2 selected</span>
+                    <i data-icon="chevron-down" class="icon"></i>
+                  </button>
+                  <div class="dropdown-menu">
+                    <button class="dropdown-item active" data-value="Payroll" type="button">Payroll</button>
+                    <button class="dropdown-item active" data-value="Employees" type="button">Employees</button>
+                    <button class="dropdown-item" data-value="Reports" type="button">Reports</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="card section-card">
+              <h3 class="card-title">Keybind</h3>
+              <p class="card-subtitle">Record a keyboard shortcut.</p>
+              <div class="setting-row">
+                <div><p class="setting-name">Toggle interface</p><p class="muted small">Global hotkey</p></div>
+                <button class="keybind" id="keybind-toggle" data-store="toggleKeybind" type="button"><span class="keybind-value">Right Shift</span></button>
+              </div>
+              <div class="setting-row">
+                <div><p class="setting-name">Open search</p><p class="muted small">Focus the top search field</p></div>
+                <button class="keybind" id="keybind-search" data-store="searchKeybind" type="button"><span class="keybind-value">Ctrl K</span></button>
+              </div>
+            </article>
+
+            <article class="card section-card">
+              <h3 class="card-title">Accent Color</h3>
+              <p class="card-subtitle">Pick a custom accent with the color picker.</p>
+              <div class="swatch-row" id="swatch-row"></div>
+              <div class="setting-row">
+                <div><p class="setting-name">Custom accent</p><p class="muted small">Click the swatch to pick</p></div>
+                <input type="color" id="accent-input" class="color-input" value="#a855f7" />
+              </div>
+            </article>
+
+            <article class="card section-card">
+              <h3 class="card-title">Typography</h3>
+              <p class="card-subtitle">Labels, paragraphs and dividers.</p>
+              <p class="typo-title">Display Title</p>
+              <p class="typo-paragraph">Arena Gui ships a complete component library with consistent spacing, motion and typography tokens shared by the prototype and the Roblox runtime.</p>
+              <div class="divider"></div>
+              <div class="row-wrap">
+                <span class="tag">Label</span>
+                <span class="tag tag-lock"><i data-icon="lock" class="icon"></i> Locked</span>
+                <span class="badge up"><i data-icon="arrow-up" class="icon"></i> 2.3%</span>
+                <span class="badge down">0.8%</span>
+              </div>
+            </article>
+
+            <article class="card section-card">
+              <h3 class="card-title">Notifications</h3>
+              <p class="card-subtitle">Stacked toasts with progress.</p>
+              <div class="row-wrap">
+                <button class="button ghost" data-notify="info" type="button">Info</button>
+                <button class="button ghost" data-notify="success" type="button">Success</button>
+                <button class="button ghost" data-notify="warning" type="button">Warning</button>
+                <button class="button ghost" data-notify="error" type="button">Error</button>
+              </div>
+            </article>
+
+            <article class="card section-card">
+              <h3 class="card-title">Images</h3>
+              <p class="card-subtitle">Rounded media with overlays.</p>
+              <div class="image-row">
+                <div class="media-tile"><span>Workspace</span></div>
+                <div class="media-tile alt"><span>Reports</span></div>
+                <div class="media-tile avatar-tile"><span>AR</span></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page" data-page="settings">
+          <div class="page-head">
+            <div class="page-head-text">
+              <p class="eyebrow">Preferences</p>
+              <div class="title-row"><h1>Settings</h1></div>
+            </div>
+            <div class="page-head-actions">
+              <button class="button ghost" id="reset-settings" type="button">
+                <i data-icon="refresh" class="icon"></i><span>Reset</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-layout">
+            <article class="card section-card">
+              <div class="card-head"><h3 class="card-title">Appearance</h3><span class="pill">Theme</span></div>
+              <div class="theme-presets" id="theme-presets"></div>
+
+              <div class="setting-row">
+                <div><p class="setting-name">Accent gradient</p><p class="muted small">Used for highlights and charts</p></div>
+                <div class="gradient-preview" id="gradient-preview"></div>
+              </div>
+
+              <div class="slider-block">
+                <div class="slider-head"><span>Window opacity</span><span class="value-chip" id="window-opacity-value">100</span></div>
+                <div class="slider" data-slider="windowopacity" data-store="windowOpacity" data-min="60" data-max="100" data-value="100" tabindex="0">
+                  <div class="slider-track"><div class="slider-fill"></div></div>
+                  <div class="slider-thumb"></div>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div><p class="setting-name">Compact spacing</p><p class="muted small">Reduce padding across sections</p></div>
+                <button class="switch" data-toggle="compact" data-on="false" type="button"><span class="switch-knob"></span></button>
+              </div>
+
+              <div class="setting-row">
+                <div><p class="setting-name">Window blur</p><p class="muted small">Soft backdrop behind the window</p></div>
+                <button class="switch" data-toggle="blur" data-on="true" type="button"><span class="switch-knob"></span></button>
+              </div>
+            </article>
+
+            <article class="card section-card">
+              <div class="card-head"><h3 class="card-title">Window</h3><span class="pill">Behavior</span></div>
+              <div class="setting-row">
+                <div><p class="setting-name">Remember position</p><p class="muted small">Restore the last window location</p></div>
+                <button class="switch" data-toggle="remember" data-on="true" type="button"><span class="switch-knob"></span></button>
+              </div>
+              <div class="setting-row">
+                <div><p class="setting-name">Close button</p><p class="muted small">Toggle the window visibility</p></div>
+                <button class="switch" data-toggle="closable" data-on="true" type="button"><span class="switch-knob"></span></button>
+              </div>
+              <div class="setting-row">
+                <div><p class="setting-name">Minimize</p><p class="muted small">Collapse the window into the taskbar</p></div>
+                <button class="switch" data-toggle="minimizable" data-on="true" type="button"><span class="switch-knob"></span></button>
+              </div>
+              <div class="setting-row">
+                <div><p class="setting-name">Toggle keybind</p><p class="muted small">Show the interface on demand</p></div>
+                <button class="keybind" id="keybind-window" data-store="toggleKeybind" type="button"><span class="keybind-value">Right Shift</span></button>
+              </div>
+              <div class="field">
+                <span class="field-label">Window title</span>
+                <input class="input" id="window-title" type="text" value="Arena Hub" />
+              </div>
+            </article>
+
+            <article class="card section-card">
+              <div class="card-head"><h3 class="card-title">Notifications</h3><span class="pill">Service</span></div>
+              <div class="setting-row">
+                <div><p class="setting-name">Default duration</p><p class="muted small">Seconds a toast stays visible</p></div>
+                <span class="value-chip" id="duration-value">5s</span>
+              </div>
+              <div class="slider" data-slider="duration" data-store="toastDuration" data-target="duration-value" data-suffix="s" data-min="1" data-max="12" data-value="5" tabindex="0">
+                <div class="slider-track"><div class="slider-fill"></div></div>
+                <div class="slider-thumb"></div>
+              </div>
+              <div class="setting-row">
+                <div><p class="setting-name">Position</p><p class="muted small">Corner used for new toasts</p></div>
+                <div class="dropdown" data-select id="toast-position">
+                  <button class="select compact" type="button" data-dropdown-trigger>
+                    <span data-dropdown-value>Top Right</span>
+                    <i data-icon="chevron-down" class="icon"></i>
+                  </button>
+                  <div class="dropdown-menu">
+                    <button class="dropdown-item active" data-value="Top Right" type="button">Top Right</button>
+                    <button class="dropdown-item" data-value="Top Left" type="button">Top Left</button>
+                    <button class="dropdown-item" data-value="Bottom Right" type="button">Bottom Right</button>
+                    <button class="dropdown-item" data-value="Bottom Left" type="button">Bottom Left</button>
+                  </div>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div><p class="setting-name">Send test notification</p><p class="muted small">Preview the current style</p></div>
+                <button class="button light small-button" data-notify="success" type="button">Send</button>
+              </div>
+            </article>
+
+            <article class="card section-card about-card">
+              <div class="card-head"><h3 class="card-title">About</h3><span class="pill">v1.0.0</span></div>
+              <p class="typo-paragraph">Arena Gui is a modular Roblox interface library built by the Arena Team. The prototype on this page mirrors the Luau runtime component by component.</p>
+              <div class="about-meta">
+                <div><span class="muted small">Library</span><strong>Arena Gui</strong></div>
+                <div><span class="muted small">Runtime</span><strong>Roblox Luau</strong></div>
+                <div><span class="muted small">Theme</span><strong id="about-theme">Dark</strong></div>
+              </div>
+              <div class="divider"></div>
+              <button class="button primary wide-button" data-notify="info" type="button">
+                <span>Check for updates</span>
+                <span class="button-arrow"><i data-icon="refresh" class="icon"></i></span>
+              </button>
+            </article>
+          </div>
+        </section>
+
+        <footer class="statusbar">
+          <span><i class="status-dot"></i> Arena runtime connected</span>
+          <span class="statusbar-right">
+            <span id="status-page">Dashboard</span>
+            <span>·</span>
+            <span>v1.0.0</span>
+            <span>·</span>
+            <span>By Arena Team</span>
+          </span>
+        </footer>
+      </div>
+    </div>
+
+    <div class="minimized-bar" id="minimized-bar">
+      <div class="brand-mark small"><span></span></div>
+      <span>Arena Hub</span>
+      <button class="button light small-button" id="restore-button" type="button">Restore</button>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+  <div class="tooltip" id="tooltip" role="tooltip"></div>
+
+  <div class="launcher" id="launcher">
+    <button class="button primary launcher-button" id="relaunch" type="button">
+      <kbd class="launcher-key">Right Shift</kbd>
+      <span class="launcher-label">Open Arena Gui</span>
+    </button>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
