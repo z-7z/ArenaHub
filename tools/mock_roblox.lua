@@ -194,6 +194,24 @@ end
 
 Mock.events = {}
 
+local VALID_PROPERTIES = {}
+for name in string.gmatch([[
+	Name Parent Archivable ClassName ViewportSize DisplayName UserId PlayerGui Active AnchorPoint AutoButtonColor AutomaticCanvasSize AutomaticSize
+	BackgroundColor3 BackgroundTransparency BorderColor3 BorderMode BorderSizePixel CanvasPosition CanvasSize
+	ClipsDescendants ClearTextOnFocus CornerRadius DisplayOrder Enabled FillDirection Font GroupColor3
+	GroupTransparency HorizontalAlignment IgnoreGuiInset Image ImageColor3 ImageRectOffset ImageRectSize
+	ImageTransparency Interactable LayoutOrder LineHeight MaxTextSize MinTextSize Modal MultiLine PaddingBottom
+	PaddingLeft PaddingRight PaddingTop PlaceholderColor3 PlaceholderText Position ResetOnSpawn RichText
+	Rotation Scale ScaleType ScrollBarImageColor3 ScrollBarImageTransparency ScrollBarThickness ScrollingDirection
+	ScrollingEnabled Selectable Size SortOrder Text TextColor3 TextDirection TextEditable TextScaled TextSize
+	TextStrokeColor3 TextStrokeTransparency TextTransparency TextTruncate TextWrapped TextXAlignment
+	TextYAlignment Thickness Transparency VerticalAlignment Visible ZIndex ZIndexBehavior ApplyStrokeMode Color
+	Offset CellPadding CellSize AspectRatio AspectType DominantAxis LineJoinMode
+	Padding Value
+]], "%S+") do
+	VALID_PROPERTIES[name] = true
+end
+
 local function newInstance(className, parent)
 	local instance = {
 		ClassName = className,
@@ -384,6 +402,9 @@ local function newInstance(className, parent)
 					table.insert(value._children, instance)
 				end
 				return
+			end
+			if not VALID_PROPERTIES[key] and string.sub(key, 1, 1) ~= "_" then
+				error(string.format("%s is not a valid member of %s \"%s\"", key, className, instance._props.Name), 2)
 			end
 			instance._props[key] = value
 			local event = instance._events["Changed:" .. key]

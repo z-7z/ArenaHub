@@ -610,7 +610,7 @@ function Window:BuildTitlebar()
 			BackgroundColor3 = theme:Get("SurfaceHover"),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(24, 24),
-			ClipDescendants = true,
+			ClipsDescendants = true,
 			Parent = ring,
 		})
 		Helpers.Circle(avatarFrame)
