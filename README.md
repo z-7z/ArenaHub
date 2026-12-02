@@ -524,7 +524,7 @@ python3 tools/build.py            # regenerate dist/ArenaGui.luau
 python3 tools/smoke_test.py       # run the headless runtime suite (requires lupa)
 ```
 
-The smoke test executes the bundled library against a mock Roblox API: it creates a window, every component, the dashboard, notifications, popups, dropdown menus, keybind recording and window state, then loads all three examples. **41 checks, 0 failures.**
+The smoke test executes the bundled library against a mock Roblox API: it creates a window, every component, the dashboard, notifications, popups, dropdown menus, keybind recording and window state, then loads all three examples. The mock rejects properties that are not valid Roblox members, so a mistyped property fails the suite instead of only failing in-game. **42 checks, 0 failures.**
 
 `tools/smoke_test.py` requires Python with the `lupa` package:
 

@@ -2,6 +2,10 @@ local URL = "https://raw.githubusercontent.com/z-7z/ArenaHub/main/dist/ArenaGui.
 
 local function showLoadError(Message)
 	local PlayerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+	local Previous = PlayerGui:FindFirstChild("ArenaGuiLoadError")
+	if Previous then
+		Previous:Destroy()
+	end
 	local Holder = Instance.new("ScreenGui")
 	Holder.Name = "ArenaGuiLoadError"
 	Holder.ResetOnSpawn = false
@@ -40,12 +44,24 @@ for _, Existing in ipairs(Arena:GetWindows()) do
 	Existing:Destroy()
 end
 
-local Window = Arena:CreateWindow({
+local Options = {
 	Name = "Arena Hub",
 	Subtitle = "Premium Interface",
 	Theme = "Dark",
 	ToggleKeybind = Enum.KeyCode.RightShift,
-})
+}
+
+local Created, Window = pcall(function()
+	return Arena:CreateWindow(Options)
+end)
+
+if not Created or not Window then
+	for _, Existing in ipairs(Arena:GetWindows()) do
+		Existing:Destroy()
+	end
+	showLoadError("Arena Gui could not start: " .. tostring(Window))
+	return
+end
 
 local Tab = Window:CreateTab({
 	Name = "Main",

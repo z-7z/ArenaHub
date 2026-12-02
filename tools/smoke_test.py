@@ -553,6 +553,15 @@ check("compact layout", function()
     camera.ViewportSize = previous
 end)
 
+check("property validation", function()
+    local rejected = pcall(function()
+        window.Root.ClipDescendants = true
+    end)
+    assert(rejected == false, "mock must reject invalid properties")
+    window.Root.ClipsDescendants = true
+    assert(window.Root.ClipsDescendants == true, "valid property must be stored")
+end)
+
 check("destroy", function()
     window:Destroy()
     Arena:Destroy()
