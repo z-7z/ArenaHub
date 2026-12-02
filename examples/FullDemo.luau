@@ -1,12 +1,52 @@
-local Arena = loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/dist/ArenaGui.luau"))()
+local URL = "https://raw.githubusercontent.com/z-7z/ArenaHub/main/dist/ArenaGui.luau"
+
+local function showLoadError(Message)
+	local PlayerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+	local Holder = Instance.new("ScreenGui")
+	Holder.Name = "ArenaGuiLoadError"
+	Holder.ResetOnSpawn = false
+	Holder.Parent = PlayerGui
+	local Card = Instance.new("Frame")
+	Card.AnchorPoint = Vector2.new(0.5, 0.5)
+	Card.Position = UDim2.fromScale(0.5, 0.5)
+	Card.Size = UDim2.fromOffset(320, 104)
+	Card.BackgroundColor3 = Color3.fromRGB(16, 16, 18)
+	Card.Parent = Holder
+	local Corner = Instance.new("UICorner")
+	Corner.CornerRadius = UDim.new(0, 14)
+	Corner.Parent = Card
+	local Label = Instance.new("TextLabel")
+	Label.BackgroundTransparency = 1
+	Label.Position = UDim2.fromOffset(16, 0)
+	Label.Size = UDim2.new(1, -32, 1, 0)
+	Label.Font = Enum.Font.Gotham
+	Label.TextSize = 13
+	Label.TextWrapped = true
+	Label.TextColor3 = Color3.fromRGB(246, 246, 248)
+	Label.Text = Message
+	Label.Parent = Card
+end
+
+local Ok, Arena = pcall(function()
+	return loadstring(game:HttpGet(URL))()
+end)
+
+if not Ok or type(Arena) ~= "table" or not Arena.CreateWindow then
+	showLoadError("Arena Gui could not load. Enable HttpGet and loadstring in your executor, then run the script again.")
+	return
+end
+
+for _, Existing in ipairs(Arena:GetWindows()) do
+	Existing:Destroy()
+end
 
 local Window = Arena:CreateWindow({
 	Name = "Arena Hub",
 	Subtitle = "Premium Interface",
-	Theme = "Dark",
-	Width = 980,
-	Height = 660,
+	Welcome = "Welcome back, Athan",
 	PrivateAccess = "HRID Private Access",
+	Assistant = "AI Assistant",
+	Theme = "Dark",
 	ToggleKeybind = Enum.KeyCode.RightShift,
 	OnAssistant = function(Target)
 		Target:Notify({
@@ -19,7 +59,7 @@ local Window = Arena:CreateWindow({
 })
 
 Window:CreateDashboard({
-	Name = "Dashboard Overview",
+	Name = "Dashboard",
 	Icon = "home",
 	Welcome = "Welcome back, Athan",
 	ActionName = "Create a Report",
@@ -57,6 +97,20 @@ Window:CreateDashboard({
 local Components = Window:CreateTab({
 	Name = "Components",
 	Icon = "grid",
+	Description = "Every control in one place.",
+})
+
+Components:AddAction({
+	Name = "Export",
+	Icon = "download",
+	Callback = function()
+		Arena:Notify({
+			Title = "Export started",
+			Description = "The current view will be exported as a report.",
+			Kind = "info",
+			Duration = 4,
+		})
+	end,
 })
 
 local Actions = Components:CreateSection({
@@ -134,8 +188,8 @@ Values:CreateMultiDropdown({
 	Name = "Visible columns",
 	Options = { "Employee name", "Salary", "Status", "Department" },
 	Default = { "Employee name", "Salary" },
-	Callback = function(Values)
-		print("Columns", table.concat(Values, ", "))
+	Callback = function(Selected)
+		print("Columns", table.concat(Selected, ", "))
 	end,
 })
 
@@ -162,6 +216,14 @@ Data:CreateKeybind({
 	Default = Enum.KeyCode.RightShift,
 	Callback = function(Name)
 		print("Keybind", Name)
+	end,
+})
+
+Data:CreateColorPicker({
+	Name = "Accent color",
+	Default = "#a855f7",
+	Callback = function(Color)
+		Arena:SetAccent(Color)
 	end,
 })
 
