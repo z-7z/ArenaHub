@@ -472,10 +472,10 @@ Every component registers its connections, instances and theme bindings with a `
 | File | Demonstrates |
 | --- | --- |
 | `examples/Basic.luau` | Window, tab, section and the four core components. |
-| `examples/Advanced.luau` | Multiple tabs, every component, theming, notifications and keybinds. |
-| `examples/FullDemo.luau` | Dashboard builder, component showcase and settings page. |
+| `examples/Advanced.luau` | Dashboard, header actions, inputs, selections, color picker, keybind and the settings page. |
+| `examples/FullDemo.luau` | Complete showcase: dashboard, component gallery, settings page and notifications. |
 
-Run any example as a LocalScript after building `dist/ArenaGui.luau`, or point the `HttpGet` URL at your own hosted copy.
+Each example loads the published bundle, closes windows left by an earlier run, and draws an in-game error card instead of failing silently when `HttpGet` or `loadstring` is unavailable. Run any example as a LocalScript, or point the `HttpGet` URL at your own hosted copy.
 
 ---
 

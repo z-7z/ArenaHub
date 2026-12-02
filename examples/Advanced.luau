@@ -1,15 +1,55 @@
-local Arena = loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/dist/ArenaGui.luau"))()
+local URL = "https://raw.githubusercontent.com/z-7z/ArenaHub/main/dist/ArenaGui.luau"
+
+local function showLoadError(Message)
+	local PlayerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+	local Holder = Instance.new("ScreenGui")
+	Holder.Name = "ArenaGuiLoadError"
+	Holder.ResetOnSpawn = false
+	Holder.Parent = PlayerGui
+	local Card = Instance.new("Frame")
+	Card.AnchorPoint = Vector2.new(0.5, 0.5)
+	Card.Position = UDim2.fromScale(0.5, 0.5)
+	Card.Size = UDim2.fromOffset(320, 104)
+	Card.BackgroundColor3 = Color3.fromRGB(16, 16, 18)
+	Card.Parent = Holder
+	local Corner = Instance.new("UICorner")
+	Corner.CornerRadius = UDim.new(0, 14)
+	Corner.Parent = Card
+	local Label = Instance.new("TextLabel")
+	Label.BackgroundTransparency = 1
+	Label.Position = UDim2.fromOffset(16, 0)
+	Label.Size = UDim2.new(1, -32, 1, 0)
+	Label.Font = Enum.Font.Gotham
+	Label.TextSize = 13
+	Label.TextWrapped = true
+	Label.TextColor3 = Color3.fromRGB(246, 246, 248)
+	Label.Text = Message
+	Label.Parent = Card
+end
+
+local Ok, Arena = pcall(function()
+	return loadstring(game:HttpGet(URL))()
+end)
+
+if not Ok or type(Arena) ~= "table" or not Arena.CreateWindow then
+	showLoadError("Arena Gui could not load. Enable HttpGet and loadstring in your executor, then run the script again.")
+	return
+end
+
+for _, Existing in ipairs(Arena:GetWindows()) do
+	Existing:Destroy()
+end
 
 local Window = Arena:CreateWindow({
 	Name = "Arena Hub",
 	Subtitle = "Premium Interface",
-	Theme = "Dark",
-	Width = 940,
-	Height = 630,
+	Welcome = "Welcome back, Athan",
 	PrivateAccess = "Arena Private Access",
+	Assistant = "AI Assistant",
+	Theme = "Dark",
 	ToggleKeybind = Enum.KeyCode.RightShift,
-	OnAssistant = function(Window)
-		Window:Notify({
+	OnAssistant = function(Target)
+		Target:Notify({
 			Title = "Arena Assistant",
 			Description = "Ask about payroll trends, pending reviews or employee records.",
 			Kind = "info",
@@ -18,24 +58,65 @@ local Window = Arena:CreateWindow({
 	end,
 })
 
-local Home = Window:CreateTab({
-	Name = "Home",
+Window:CreateDashboard({
+	Name = "Dashboard",
 	Icon = "home",
+	Welcome = "Welcome back, Athan",
+	ActionName = "Create a Report",
+	OnCreateReport = function()
+		Arena:Notify({
+			Title = "Report created",
+			Description = "The payroll summary is ready in the reports folder.",
+			Kind = "success",
+			Duration = 4,
+		})
+	end,
+	Total = {
+		Title = "Total Payroll Expenses",
+		Tag = "Now",
+		Value = "$3.049K",
+		Delta = "2.3%",
+		Note = "This month (May 2024)",
+	},
+	Period = {
+		Title = "Payroll Period Breakdown",
+		WorkingDays = 21,
+		WorkingHours = 168,
+		Progress = 58,
+		Range = "Jan 1st - 31st",
+		Marker = "25th",
+	},
+	Chart = {
+		Title = "Payroll Expenses Breakdown",
+	},
+	Payroll = {
+		Title = "Recent Payroll",
+	},
 })
 
-local Interface = Window:CreateTab({
-	Name = "Interface",
+local Components = Window:CreateTab({
+	Name = "Components",
 	Icon = "grid",
+	Description = "Every control is interactive and theme aware.",
 })
 
-local Settings = Window:CreateTab({
-	Name = "Settings",
-	Icon = "gear",
+Components:AddAction({
+	Name = "Create a Report",
+	Icon = "arrow-up-right",
+	Style = "Primary",
+	Callback = function()
+		Arena:Notify({
+			Title = "Action pressed",
+			Description = "Header actions belong to the active tab.",
+			Kind = "success",
+			Duration = 4,
+		})
+	end,
 })
 
-local Overview = Home:CreateSection({
+local Overview = Components:CreateSection({
 	Name = "Overview",
-	Description = "A quick summary of the current session.",
+	Description = "A short introduction to the component system.",
 })
 
 Overview:CreateLabel({
@@ -62,7 +143,7 @@ Overview:CreateButton({
 	end,
 })
 
-local Inputs = Interface:CreateSection("Inputs")
+local Inputs = Components:CreateSection("Inputs")
 
 Inputs:CreateInput({
 	Name = "Display name",
@@ -82,13 +163,13 @@ Inputs:CreateTextbox({
 })
 
 Inputs:CreateSearchBar({
-	Placeholder = "Search this tab...",
+	Placeholder = "Search the interface...",
 	OnChanged = function(Value)
 		Arena:SearchInterface(Value)
 	end,
 })
 
-local Selections = Interface:CreateSection("Selections")
+local Selections = Components:CreateSection("Selections")
 
 Selections:CreateDropdown({
 	Name = "Theme preset",
@@ -108,6 +189,14 @@ Selections:CreateMultiDropdown({
 	end,
 })
 
+Selections:CreateColorPicker({
+	Name = "Accent color",
+	Default = "#a855f7",
+	Callback = function(Color)
+		Arena:SetAccent(Color)
+	end,
+})
+
 Selections:CreateKeybind({
 	Name = "Toggle interface",
 	Default = Enum.KeyCode.RightShift,
@@ -116,92 +205,47 @@ Selections:CreateKeybind({
 	end,
 })
 
-local Appearance = Settings:CreateSection({
-	Name = "Appearance",
-	Description = "Theme and accent customisation.",
-})
+local Appearance = Components:CreateSection("Appearance")
 
-Appearance:CreateToggle({
-	Name = "Compact spacing",
-	Default = false,
-	Callback = function(Value)
-		print("Compact", Value)
-	end,
-})
-
-Appearance:CreateSlider({
-	Name = "Interface opacity",
-	Min = 0,
-	Max = 100,
-	Default = 80,
-	Suffix = "%",
-	Callback = function(Value)
-		print("Opacity", Value)
-	end,
-})
-
-Appearance:CreateColorPicker({
-	Name = "Accent colour",
-	Default = "#A855F7",
-	Callback = function(Colour, Hex)
-		Arena:SetAccent(Colour)
-		print("Accent", Hex)
-	end,
-})
-
-local Behavior = Settings:CreateSection("Behavior")
-
-Behavior:CreateButton({
+Appearance:CreateButton({
 	Name = "Cycle theme",
-	Icon = "refresh",
+	Icon = "palette",
 	Callback = function()
-		local Theme = Arena:CycleTheme()
+		Arena:CycleTheme()
 		Arena:Notify({
 			Title = "Theme changed",
-			Description = "Interface palette switched to " .. Theme .. ".",
+			Description = "Active theme: " .. Arena:GetTheme(),
 			Kind = "info",
 			Duration = 3,
 		})
 	end,
 })
 
-Behavior:CreateButton({
-	Name = "Notify from the window",
-	Icon = "sparkle",
+Appearance:CreateButton({
+	Name = "Move notifications",
+	Icon = "bell",
 	Callback = function()
-		Window:Notify({
-			Title = "Window notification",
-			Description = "Windows can forward notifications to the Arena service.",
-			Kind = "info",
-			Duration = 4,
-		})
-	end,
-})
-
-Behavior:CreateImage({
-	Image = "rbxassetid://6863584930",
-	Height = 120,
-	Caption = "Arena Gui",
-})
-
-Home:AddAction({
-	Name = "Open documentation",
-	Icon = "code",
-	Callback = function()
+		Arena:SetNotificationPosition("BottomRight")
 		Arena:Notify({
-			Title = "Documentation",
-			Description = "The README contains the complete API reference.",
+			Title = "Notifications moved",
+			Description = "New toasts appear in the bottom right corner.",
 			Kind = "info",
-			Duration = 5,
+			Duration = 3,
 		})
 	end,
 })
 
-Window:SelectTab(Home)
+Window:CreateSettings({
+	Name = "Settings",
+	Icon = "gear",
+	ShowAppearance = true,
+	ShowNotifications = true,
+	ShowInterface = true,
+})
 
 Arena:Notify({
-	Title = "Arena Gui loaded",
-	Description = "Two tabs, every component and live theming are ready.",
+	Title = "Arena Gui",
+	Description = "Advanced example loaded with dashboard, components and settings.",
 	Kind = "success",
 	Duration = 5,
 })
