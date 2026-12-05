@@ -848,6 +848,21 @@ local ControlBuilders = {
 	Divider = BuildDivider,
 }
 
+function Widgets.BuildControl(parent, ctrlDef, tab, order)
+	local builder = ControlBuilders[ctrlDef.Type]
+	if not builder then
+		return nil
+	end
+	local refs = builder(parent, ctrlDef, tab)
+	refs.Root.LayoutOrder = order
+	refs.Type = ctrlDef.Type
+	if ctrlDef.Id then
+		State.ControlRefs[ctrlDef.Id] = refs
+		tab.ControlRefs[ctrlDef.Id] = refs
+	end
+	return refs
+end
+
 function Widgets.BuildSection(scroll, def, tab, order)
 	local startY = def.Subtitle and 56 or 44
 	local total = startY + 14
@@ -909,20 +924,11 @@ function Widgets.BuildSection(scroll, def, tab, order)
 	container.Parent = section
 
 	for i, ctrlDef in ipairs(controls) do
-		local builder = ControlBuilders[ctrlDef.Type]
-		if builder then
-			local refs = builder(container, ctrlDef, tab)
-			refs.Root.LayoutOrder = i
-			refs.Type = ctrlDef.Type
-			if ctrlDef.Id then
-				State.ControlRefs[ctrlDef.Id] = refs
-				tab.ControlRefs[ctrlDef.Id] = refs
-			end
-		end
+		Widgets.BuildControl(container, ctrlDef, tab, i)
 	end
 
 	section.Parent = scroll
-	return section
+	return section, container
 end
 
 function Widgets.SetControlById(id, value, fire)

@@ -123,7 +123,7 @@ function Window.BuildInterface()
 	UI.Sidebar = sidebar
 
 	UI.CasesLabel = Utils.CreateLabel(sidebar, {
-		Text = "Cases",
+		Text = "Navigation",
 		Font = Enum.Font.GothamBold,
 		TextSize = 17,
 		Color = PALETTE.PrimaryText,
@@ -159,7 +159,7 @@ function Window.BuildInterface()
 	UI.MainPanel = mainPanel
 
 	Utils.CreateLabel(mainPanel, {
-		Text = "St. Aurelia General",
+		Text = "Workspace",
 		Font = Enum.Font.Gotham,
 		TextSize = 13,
 		Color = PALETTE.SecondaryText,
@@ -177,7 +177,7 @@ function Window.BuildInterface()
 		ZIndex = 2,
 	})
 	UI.Breadcrumb2 = Utils.CreateLabel(mainPanel, {
-		Text = "Discharge Planner",
+		Text = "Select a tab",
 		Font = Enum.Font.GothamSemibold,
 		TextSize = 13,
 		Color = PALETTE.PrimaryText,
@@ -196,7 +196,7 @@ function Window.BuildInterface()
 	headerDivider.Parent = mainPanel
 
 	UI.Title = Utils.CreateLabel(mainPanel, {
-		Text = "Discharge Planner",
+		Text = "Select a tab",
 		Font = Enum.Font.GothamBold,
 		TextSize = 30,
 		Color = PALETTE.PrimaryText,
@@ -206,7 +206,7 @@ function Window.BuildInterface()
 	})
 
 	UI.Subtitle = Utils.CreateLabel(mainPanel, {
-		Text = "Agents prepare each discharge. A clinician signs off before the patient leaves.",
+		Text = "Create groups, tabs, sections and controls through the library API.",
 		Font = Enum.Font.Gotham,
 		TextSize = 14,
 		Color = PALETTE.SecondaryText,

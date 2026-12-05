@@ -4,6 +4,7 @@ local State = {
 	GroupById = {},
 	TabsById = {},
 	PagesByTabId = {},
+	SectionById = {},
 	RailById = {},
 	RailOrder = {},
 	RailDefinitions = {},
