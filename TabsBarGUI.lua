@@ -433,6 +433,7 @@ return Icons
 end,
 ["Widgets"] = function(script, require)
 local UserInputService = game:GetService("UserInputService")
+local TouchLayout = UserInputService.TouchEnabled
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local State = require(script.Parent:WaitForChild("State"))
@@ -463,7 +464,10 @@ function Widgets.ControlHeight(def)
 		return def.Desc and 56 or 46
 	end
 	if def.Type == "Slider" then
-		return 64
+		return TouchLayout and 72 or 64
+	end
+	if TouchLayout and (def.Type == "Dropdown" or def.Type == "Textbox" or def.Type == "ColorPicker" or def.Type == "Keybind") then
+		return 78
 	end
 	if def.Type == "Label" then
 		return def.Height or 36
@@ -645,8 +649,8 @@ local function BuildSlider(parent, def)
 	})
 
 	local trackBtn = Utils.CreateButton(root, {
-		Size = UDim2.new(1, -24, 0, 20),
-		Position = UDim2.new(0, 12, 0, 34),
+		Size = UDim2.new(1, -24, 0, 24),
+		Position = UDim2.new(0, 12, 0, TouchLayout and 42 or 34),
 		Transparency = 1,
 		ZIndex = 2,
 	})
@@ -723,9 +727,11 @@ local function BuildSlider(parent, def)
 		refs.Set(minV + alpha * (maxV - minV), true)
 	end
 
-	trackBtn.MouseButton1Down:Connect(function(input)
-		State.SliderDrag = refs
-		refs.ApplyFromInput(input)
+	trackBtn.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			State.SliderDrag = refs
+			refs.ApplyFromInput(input)
+		end
 	end)
 
 	applyVisual()
@@ -750,15 +756,15 @@ local function BuildDropdown(parent, def)
 		Text = def.Text or "",
 		TextSize = 14,
 		Color = PALETTE.PrimaryText,
-		Position = UDim2.new(0, 12, 0, 0),
-		Size = UDim2.new(1, -226, 1, 0),
+		Position = UDim2.new(0, 12, 0, TouchLayout and 4 or 0),
+		Size = TouchLayout and UDim2.new(1, -24, 0, 20) or UDim2.new(1, -226, 1, 0),
 		ZIndex = 2,
 	})
 
 	local face = Utils.CreateButton(root, {
-		Size = UDim2.new(0, 190, 0, 36),
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
+		Size = TouchLayout and UDim2.new(1, -24, 0, 38) or UDim2.new(0, 190, 0, 36),
+		AnchorPoint = TouchLayout and Vector2.new(0, 0) or Vector2.new(1, 0.5),
+		Position = TouchLayout and UDim2.new(0, 12, 0, 34) or UDim2.new(1, -12, 0.5, 0),
 		Bg = Hex("#191919"),
 		Corner = 9,
 		ZIndex = 2,
@@ -777,12 +783,13 @@ local function BuildDropdown(parent, def)
 
 	Icons.Make(face, "chevron-down", 16, PALETTE.SecondaryText, UDim2.new(1, -20, 0.5, 0), Vector2.new(0.5, 0.5), 3)
 
-	local popupHeight = #options * 38 + 8
+	local popupWidth = TouchLayout and 190 or 190
+	local popupHeight = #options * 42 + 8
 	local popup = Instance.new("Frame")
 	popup.Name = "DropdownPopup"
 	popup.AnchorPoint = Vector2.new(1, 0)
 	popup.Position = UDim2.new(1, -12, 1, 4)
-	popup.Size = UDim2.new(0, 190, 0, popupHeight)
+	popup.Size = UDim2.new(0, popupWidth, 0, popupHeight)
 	popup.BackgroundColor3 = Hex("#1B1B1B")
 	popup.BorderSizePixel = 0
 	popup.ClipsDescendants = true
@@ -810,8 +817,8 @@ local function BuildDropdown(parent, def)
 
 	for i, option in ipairs(options) do
 		local btn = Utils.CreateButton(popup, {
-			Size = UDim2.new(1, -8, 0, 36),
-			Position = UDim2.new(0, 4, 0, 4 + (i - 1) * 38),
+			Size = UDim2.new(1, -8, 0, 40),
+			Position = UDim2.new(0, 4, 0, 4 + (i - 1) * 42),
 			Transparency = 1,
 			Corner = 8,
 			ZIndex = 61,
@@ -865,7 +872,7 @@ local function BuildDropdown(parent, def)
 			section.ZIndex = 1
 		end
 		root.ZIndex = 1
-		local tw = Utils.TweenObj(popup, { Size = UDim2.new(0, 190, 0, 0) }, 0.16)
+		local tw = Utils.TweenObj(popup, { Size = UDim2.new(0, popupWidth, 0, 0) }, 0.16)
 		tw.Completed:Connect(function()
 			popup.Visible = false
 		end)
@@ -879,8 +886,8 @@ local function BuildDropdown(parent, def)
 		end
 		root.ZIndex = 60
 		popup.Visible = true
-		popup.Size = UDim2.new(0, 190, 0, 0)
-		Utils.TweenObj(popup, { Size = UDim2.new(0, 190, 0, popupHeight) }, 0.18)
+		popup.Size = UDim2.new(0, popupWidth, 0, 0)
+		Utils.TweenObj(popup, { Size = UDim2.new(0, popupWidth, 0, popupHeight) }, 0.18)
 	end
 
 	face.Activated:Connect(function()
@@ -1016,16 +1023,16 @@ local function BuildTextbox(parent, def)
 			Text = def.Text,
 			TextSize = 14,
 			Color = PALETTE.PrimaryText,
-			Position = UDim2.new(0, 12, 0, 0),
-			Size = UDim2.new(1, -238, 1, 0),
+			Position = UDim2.new(0, 12, 0, TouchLayout and 4 or 0),
+			Size = TouchLayout and UDim2.new(1, -24, 0, 20) or UDim2.new(1, -238, 1, 0),
 			ZIndex = 2,
 		})
 	end
 
 	local box = Instance.new("TextBox")
-	box.AnchorPoint = Vector2.new(1, 0.5)
-	box.Position = UDim2.new(1, -12, 0.5, 0)
-	box.Size = UDim2.new(0, 200, 0, 36)
+	box.AnchorPoint = TouchLayout and Vector2.new(0, 0) or Vector2.new(1, 0.5)
+	box.Position = TouchLayout and UDim2.new(0, 12, 0, 34) or UDim2.new(1, -12, 0.5, 0)
+	box.Size = TouchLayout and UDim2.new(1, -24, 0, 38) or UDim2.new(0, 200, 0, 36)
 	box.BackgroundColor3 = PALETTE.InputBg
 	box.BorderSizePixel = 0
 	box.Font = Enum.Font.Gotham
@@ -1090,17 +1097,17 @@ local function BuildColorPicker(parent, def)
 		Text = def.Text or "",
 		TextSize = 14,
 		Color = PALETTE.PrimaryText,
-		Position = UDim2.new(0, 12, 0, 0),
-		Size = UDim2.new(1, -194, 1, 0),
+		Position = UDim2.new(0, 12, 0, TouchLayout and 4 or 0),
+		Size = TouchLayout and UDim2.new(1, -24, 0, 20) or UDim2.new(1, -194, 1, 0),
 		ZIndex = 2,
 	})
 
 	local current = def.Value or Hex("#FFB52E")
 
 	local swatch = Utils.CreateButton(root, {
-		Size = UDim2.new(0, 148, 0, 34),
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
+		Size = TouchLayout and UDim2.new(1, -24, 0, 38) or UDim2.new(0, 148, 0, 34),
+		AnchorPoint = TouchLayout and Vector2.new(0, 0) or Vector2.new(1, 0.5),
+		Position = TouchLayout and UDim2.new(0, 12, 0, 34) or UDim2.new(1, -12, 0.5, 0),
 		Bg = current,
 		Corner = 9,
 		ZIndex = 2,
@@ -1115,7 +1122,7 @@ local function BuildColorPicker(parent, def)
 		ZIndex = 3,
 	})
 
-	local cols = 4
+	local cols = TouchLayout and 3 or 4
 	local rows = math.ceil(#COLOR_PRESETS / cols)
 	local popupW = 8 + cols * 52 + (cols - 1) * 6 + 8
 	local popupH = 8 + rows * 26 + (rows - 1) * 6 + 8
@@ -1227,15 +1234,15 @@ local function BuildKeybind(parent, def)
 		Text = def.Text or "",
 		TextSize = 14,
 		Color = PALETTE.PrimaryText,
-		Position = UDim2.new(0, 12, 0, 0),
-		Size = UDim2.new(1, -190, 1, 0),
+		Position = UDim2.new(0, 12, 0, TouchLayout and 4 or 0),
+		Size = TouchLayout and UDim2.new(1, -24, 0, 20) or UDim2.new(1, -190, 1, 0),
 		ZIndex = 2,
 	})
 
 	local btn = Utils.CreateButton(root, {
-		Size = UDim2.new(0, 150, 0, 36),
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
+		Size = TouchLayout and UDim2.new(1, -24, 0, 38) or UDim2.new(0, 150, 0, 36),
+		AnchorPoint = TouchLayout and Vector2.new(0, 0) or Vector2.new(1, 0.5),
+		Position = TouchLayout and UDim2.new(0, 12, 0, 34) or UDim2.new(1, -12, 0.5, 0),
 		Bg = PALETTE.InputBg,
 		Corner = 8,
 		ZIndex = 2,
@@ -1276,6 +1283,10 @@ local function BuildKeybind(parent, def)
 	end
 
 	btn.Activated:Connect(function()
+		if TouchLayout then
+			keyLabel.Text = "Keyboard only"
+			return
+		end
 		State.ListeningBind = refs
 		keyLabel.Text = "Press a key"
 		Utils.TweenObj(keyStroke, { Color = PALETTE.Accent }, 0.12)
@@ -1652,6 +1663,7 @@ local State = require(script.Parent:WaitForChild("State"))
 local Utils = require(script.Parent:WaitForChild("Utils"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Pages = require(script.Parent:WaitForChild("Pages"))
+local UserInputService = game:GetService("UserInputService")
 
 local PALETTE = Theme.Palette
 local SIZES = Theme.Sizes
@@ -1664,6 +1676,7 @@ local PagesByTabId = State.PagesByTabId
 local RailById = State.RailById
 
 local Tabs = {}
+local DEFAULT_ROW_HEIGHT = SIZES.RowHeight
 local CONTROL_TYPES = {
 	Toggle = true,
 	Slider = true,
@@ -1827,15 +1840,80 @@ function Tabs.RefreshResponsive()
 		return
 	end
 	local viewport = camera.ViewportSize
-	State.CompactEffective = Settings.Compact or viewport.X < 700
+	local touch = UserInputService.TouchEnabled
+	State.TouchEnabled = touch
+	State.CompactEffective = Settings.Compact or touch or viewport.X < 700
+	SIZES.RowHeight = touch and 42 or DEFAULT_ROW_HEIGHT
+
 	if Settings.ScaleOverride then
-		UI.Scale.Scale = math.clamp(Settings.ScaleOverride, 0.28, 1.1)
+		UI.Scale.Scale = math.clamp(Settings.ScaleOverride, touch and 0.72 or 0.28, 1.1)
+	elseif touch then
+		UI.Scale.Scale = math.clamp(math.min(viewport.X / 430, viewport.Y / 780), 0.72, 1)
 	else
 		UI.Scale.Scale = math.clamp(math.min(viewport.X / 1240, viewport.Y / 800), 0.28, 1.05)
 	end
+
+	local rootWidth = SIZES.RootWidth
+	local rootHeight = SIZES.RootHeight
+	if touch then
+		rootWidth = math.clamp((viewport.X - 16) / UI.Scale.Scale, 320, SIZES.RootWidth)
+		rootHeight = math.clamp((viewport.Y - 24) / UI.Scale.Scale, 220, SIZES.RootHeight)
+	end
+	local rootSize = UDim2.new(0, rootWidth, 0, rootHeight)
+	if UI.Container then
+		UI.Container.Size = rootSize
+	end
+	if UI.Root then
+		UI.Root.Size = rootSize
+	end
+	if UI.Shadow then
+		UI.Shadow.Size = rootSize
+	end
+
 	Tabs.ApplySidebarWidth()
 	Tabs.LayoutSidebar(false)
 	LayoutRail(false)
+
+	if UI.MainPanel and UI.Title and UI.Subtitle then
+		local panelWidth = rootWidth - SIZES.RailWidth - EffectiveSidebarWidth() - SIZES.MainMargin * 2
+		if touch then
+			if UI.Breadcrumb1 then
+				UI.Breadcrumb1.Visible = false
+			end
+			if UI.BreadcrumbSlash then
+				UI.BreadcrumbSlash.Visible = false
+			end
+			if UI.Breadcrumb2 then
+				UI.Breadcrumb2.Position = UDim2.new(0, 20, 0, 2)
+				UI.Breadcrumb2.Size = UDim2.new(0, math.max(80, panelWidth - 76), 0, 42)
+				UI.Breadcrumb2.TextSize = 12
+			end
+			UI.Title.TextSize = 24
+			UI.Title.Size = UDim2.new(1, -40, 0, 34)
+			UI.Subtitle.TextSize = 12
+			UI.Subtitle.Position = UDim2.new(0, 20, 0, 96)
+			UI.Subtitle.Size = UDim2.new(1, -40, 0, 28)
+			UI.Subtitle.TextWrapped = true
+		else
+			if UI.Breadcrumb1 then
+				UI.Breadcrumb1.Visible = true
+			end
+			if UI.BreadcrumbSlash then
+				UI.BreadcrumbSlash.Visible = true
+			end
+			if UI.Breadcrumb2 then
+				UI.Breadcrumb2.Position = UDim2.new(0, 212, 0, 2)
+				UI.Breadcrumb2.Size = UDim2.new(0, 320, 0, 42)
+				UI.Breadcrumb2.TextSize = 13
+			end
+			UI.Title.TextSize = 30
+			UI.Title.Size = UDim2.new(0, 640, 0, 38)
+			UI.Subtitle.TextSize = 14
+			UI.Subtitle.Position = UDim2.new(0, 20, 0, 100)
+			UI.Subtitle.Size = UDim2.new(0, 760, 0, 20)
+			UI.Subtitle.TextWrapped = false
+		end
+	end
 end
 
 function Tabs.RefreshCountsVisibility()
@@ -1960,6 +2038,14 @@ local function CreateTabRow(tab)
 	deleteBtn.Visible = false
 
 	tab.RowRefs = { Root = root, Icon = icon, Name = name, Count = count, Delete = deleteBtn, DeleteIcon = deleteIcon }
+	root.Activated:Connect(function()
+		if State.DragState and State.DragState.TabId == tab.Id and State.DragState.Dragging then
+			return
+		end
+		if State.ActiveTabId ~= tab.Id then
+			Tabs.SelectTab(tab.Id)
+		end
+	end)
 
 	local function isActive()
 		return State.ActiveTabId == tab.Id
@@ -2010,7 +2096,10 @@ local function CreateTabRow(tab)
 		Tabs.RemoveTab(tab.Id)
 	end)
 
-	root.MouseButton1Down:Connect(function(input)
+	root.InputBegan:Connect(function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
 		if not UI.SidebarScroll then
 			return
 		end
@@ -2600,7 +2689,10 @@ function Tabs.BuildRailItems(items)
 		end)
 
 		if not isBottom then
-			button.MouseButton1Down:Connect(function(input)
+			button.InputBegan:Connect(function(input)
+				if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+					return
+				end
 				State.RailDragState = {
 					Id = railId,
 					Dragging = false,
@@ -2918,6 +3010,7 @@ function Window.BuildInterface()
 	shadow.ZIndex = 1
 	Utils.AddCorner(shadow, SIZES.CornerRoot)
 	shadow.Parent = container
+	UI.Shadow = shadow
 
 	local root = Instance.new("Frame")
 	root.Name = "Root"
@@ -3012,7 +3105,7 @@ function Window.BuildInterface()
 	mainPanel.Parent = root
 	UI.MainPanel = mainPanel
 
-	Utils.CreateLabel(mainPanel, {
+	UI.Breadcrumb1 = Utils.CreateLabel(mainPanel, {
 		Text = "Workspace",
 		Font = Enum.Font.Gotham,
 		TextSize = 13,
@@ -3021,7 +3114,7 @@ function Window.BuildInterface()
 		Position = UDim2.new(0, 20, 0, 2),
 		ZIndex = 2,
 	})
-	Utils.CreateLabel(mainPanel, {
+	UI.BreadcrumbSlash = Utils.CreateLabel(mainPanel, {
 		Text = "/",
 		Font = Enum.Font.Gotham,
 		TextSize = 13,
@@ -3101,10 +3194,7 @@ function Window.BuildInterface()
 	content.Parent = mainPanel
 	UI.Content = content
 
-	UserInputService.InputChanged:Connect(function(input, gameProcessed)
-		if gameProcessed then
-			return
-		end
+	UserInputService.InputChanged:Connect(function(input)
 		if input.UserInputType ~= Enum.UserInputType.MouseMovement
 			and input.UserInputType ~= Enum.UserInputType.Touch then
 			return
