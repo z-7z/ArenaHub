@@ -67,6 +67,7 @@ local State = {
 	GroupById = {},
 	TabsById = {},
 	PagesByTabId = {},
+	SectionById = {},
 	RailById = {},
 	RailOrder = {},
 	RailDefinitions = {},
@@ -1281,6 +1282,21 @@ local ControlBuilders = {
 	Divider = BuildDivider,
 }
 
+function Widgets.BuildControl(parent, ctrlDef, tab, order)
+	local builder = ControlBuilders[ctrlDef.Type]
+	if not builder then
+		return nil
+	end
+	local refs = builder(parent, ctrlDef, tab)
+	refs.Root.LayoutOrder = order
+	refs.Type = ctrlDef.Type
+	if ctrlDef.Id then
+		State.ControlRefs[ctrlDef.Id] = refs
+		tab.ControlRefs[ctrlDef.Id] = refs
+	end
+	return refs
+end
+
 function Widgets.BuildSection(scroll, def, tab, order)
 	local startY = def.Subtitle and 56 or 44
 	local total = startY + 14
@@ -1342,20 +1358,11 @@ function Widgets.BuildSection(scroll, def, tab, order)
 	container.Parent = section
 
 	for i, ctrlDef in ipairs(controls) do
-		local builder = ControlBuilders[ctrlDef.Type]
-		if builder then
-			local refs = builder(container, ctrlDef, tab)
-			refs.Root.LayoutOrder = i
-			refs.Type = ctrlDef.Type
-			if ctrlDef.Id then
-				State.ControlRefs[ctrlDef.Id] = refs
-				tab.ControlRefs[ctrlDef.Id] = refs
-			end
-		end
+		Widgets.BuildControl(container, ctrlDef, tab, i)
 	end
 
 	section.Parent = scroll
-	return section
+	return section, container
 end
 
 function Widgets.SetControlById(id, value, fire)
@@ -1411,7 +1418,7 @@ local Widgets = require(script.Parent:WaitForChild("Widgets"))
 
 local Pages = {}
 
-function Pages.BuildControlsPage(tab, sections)
+function Pages.BuildControlsPage(tab)
 	local page = Instance.new("Frame")
 	page.Name = "Page_" .. tab.Id
 	page.Size = UDim2.new(1, 0, 1, 0)
@@ -1442,21 +1449,120 @@ function Pages.BuildControlsPage(tab, sections)
 	layout.Padding = UDim.new(0, 14)
 	layout.Parent = scroll
 
-	for i, secDef in ipairs(sections) do
-		Widgets.BuildSection(scroll, secDef, tab, i)
-	end
-
 	scroll.Parent = page
 	page.Parent = State.UI.Content
+	tab.SectionRecords = {}
 	tab.PageRefs = { List = scroll, Type = "controls" }
-
+	State.PagesByTabId[tab.Id] = page
 	return page
 end
 
+local function UpdateSectionSize(section)
+	local startY = section.Def.Subtitle and 56 or 44
+	local total = startY + 14
+	for i, entry in ipairs(section.Controls) do
+		total = total + Widgets.ControlHeight(entry.Def)
+		if i > 1 then
+			total = total + 8
+		end
+	end
+	section.Root.Size = UDim2.new(1, 0, 0, total)
+end
+
+function Pages.AddSection(tab, definition)
+	local sectionId = definition.Id or Utils.NextId("section")
+	if State.SectionById[sectionId] then
+		return nil
+	end
+
+	local storedDefinition = {
+		Id = sectionId,
+		Title = definition.Title or "",
+		Subtitle = definition.Subtitle,
+		Controls = {},
+	}
+	definition.Id = sectionId
+	definition.Controls = storedDefinition.Controls
+	local root, container = Widgets.BuildSection(tab.PageRefs.List, storedDefinition, tab, #tab.SectionRecords + 1)
+	local record = {
+		Id = sectionId,
+		Tab = tab,
+		Def = storedDefinition,
+		Root = root,
+		Container = container,
+		Controls = {},
+	}
+	table.insert(tab.SectionRecords, record)
+	State.SectionById[sectionId] = record
+	return record
+end
+
+function Pages.AddControl(section, definition)
+	local refs = Widgets.BuildControl(section.Container, definition, section.Tab, #section.Controls + 1)
+	if not refs then
+		return nil
+	end
+	local entry = { Def = definition, Refs = refs }
+	table.insert(section.Controls, entry)
+	table.insert(section.Def.Controls, definition)
+	UpdateSectionSize(section)
+	return refs
+end
+
+function Pages.RemoveControl(section, controlId)
+	for index, entry in ipairs(section.Controls) do
+		if entry.Def.Id == controlId then
+			if entry.Def.Id then
+				State.ControlRefs[entry.Def.Id] = nil
+				section.Tab.ControlRefs[entry.Def.Id] = nil
+			end
+			entry.Refs.Root:Destroy()
+			table.remove(section.Controls, index)
+			table.remove(section.Def.Controls, index)
+			for order, remaining in ipairs(section.Controls) do
+				remaining.Refs.Root.LayoutOrder = order
+			end
+			UpdateSectionSize(section)
+			return true
+		end
+	end
+	return false
+end
+
+function Pages.RemoveSection(tab, sectionId)
+	for index, section in ipairs(tab.SectionRecords) do
+		if section.Id == sectionId then
+			for _, entry in ipairs(section.Controls) do
+				local controlId = entry.Def.Id
+				if controlId then
+					State.ControlRefs[controlId] = nil
+					tab.ControlRefs[controlId] = nil
+				end
+			end
+			section.Root:Destroy()
+			State.SectionById[sectionId] = nil
+			table.remove(tab.SectionRecords, index)
+			for order, remaining in ipairs(tab.SectionRecords) do
+				remaining.Root.LayoutOrder = order
+			end
+			return true
+		end
+	end
+	return false
+end
+
 function Pages.CreatePageForTab(tab)
-	tab.SectionsData = tab.Sections or {}
-	local page = Pages.BuildControlsPage(tab, tab.SectionsData)
-	State.PagesByTabId[tab.Id] = page
+	local page = Pages.BuildControlsPage(tab)
+	for _, definition in ipairs(tab.SectionsData or {}) do
+		local controls = definition.Controls or {}
+		local section = Pages.AddSection(tab, definition)
+		if section then
+			for _, control in ipairs(controls) do
+				Pages.AddControl(section, control)
+			end
+		end
+	end
+	return page
 end
 
 return Pages
@@ -1843,6 +1949,10 @@ local function CreateTabRow(tab)
 end
 
 function Tabs.CreateGroup(id, name)
+	if not State.Built or not id or GroupById[id] then
+		warn("TabsBarGUI: call Main.Create first and use a unique group ID")
+		return nil
+	end
 	local group = {
 		Id = id,
 		Name = name,
@@ -1858,6 +1968,60 @@ function Tabs.CreateGroup(id, name)
 	return id
 end
 
+local function ValidateControl(control, localIds)
+	if type(control) ~= "table" or not CONTROL_TYPES[control.Type] then
+		return false, "unsupported control type"
+	end
+	if control.Type ~= "Label" and control.Type ~= "Divider" then
+		local hasCallback = type(control.Callback) == "function"
+		if control.Type == "Textbox" then
+			hasCallback = hasCallback or type(control.OnChanged) == "function"
+		end
+		if not hasCallback then
+			return false, "interactive controls require Callback or OnChanged"
+		end
+	end
+	if control.Id then
+		if localIds[control.Id] or State.ControlRefs[control.Id] then
+			return false, "control IDs must be unique"
+		end
+		localIds[control.Id] = true
+	end
+	return true
+end
+
+local function ValidateSectionDefinitions(sections, knownIds)
+	if sections == nil then
+		return true
+	end
+	if type(sections) ~= "table" then
+		return false, "Sections must be an array"
+	end
+	local localIds = knownIds or {}
+	local localSectionIds = {}
+	for _, section in ipairs(sections) do
+		if type(section) ~= "table" or type(section.Title) ~= "string" or section.Title == "" then
+			return false, "each Section requires a title"
+		end
+		if section.Id then
+			if State.SectionById[section.Id] or localSectionIds[section.Id] then
+				return false, "section IDs must be unique"
+			end
+			localSectionIds[section.Id] = true
+		end
+		if section.Controls ~= nil and type(section.Controls) ~= "table" then
+			return false, "Section.Controls must be an array"
+		end
+		for _, control in ipairs(section.Controls or {}) do
+			local valid, reason = ValidateControl(control, localIds)
+			if not valid then
+				return false, reason
+			end
+		end
+	end
+	return true
+end
+
 function Tabs.AddTab(groupId, def)
 	local group = GroupById[groupId]
 	if not group then
@@ -1867,7 +2031,7 @@ function Tabs.AddTab(groupId, def)
 
 	local id = def.Id or Utils.NextId("tab")
 	if TabsById[id] then
-		id = Utils.NextId("tab")
+		return nil
 	end
 
 	local tab = {
@@ -1876,57 +2040,23 @@ function Tabs.AddTab(groupId, def)
 		Icon = def.Icon,
 		Count = def.Count,
 		GroupId = groupId,
-		Sections = def.Sections,
+		SectionsData = def.Sections or {},
 		PageTitle = def.Title,
 		PageSubtitle = def.Subtitle or "",
 		Filtered = false,
 		RowRefs = nil,
 		ControlRefs = {},
 		PageRefs = nil,
+		SectionRecords = {},
 	}
 
 	if type(tab.Name) ~= "string" or tab.Name == "" or tab.Icon == nil then
 		warn("TabsBarGUI: AddTab requires a name and icon")
 		return nil
 	end
-	if type(tab.Sections) ~= "table" or #tab.Sections == 0 then
-		warn("TabsBarGUI: AddTab requires Sections with controls")
-		return nil
-	end
-	local hasAction = false
-	local controlIds = {}
-	for _, section in ipairs(tab.Sections) do
-		if type(section) ~= "table" or type(section.Controls) ~= "table" or #section.Controls == 0 then
-			warn("TabsBarGUI: every Section must contain controls")
-			return nil
-		end
-		for _, control in ipairs(section.Controls) do
-			if type(control) ~= "table" or not CONTROL_TYPES[control.Type] then
-				warn("TabsBarGUI: Section contains an unsupported control type")
-				return nil
-			end
-			if control.Type ~= "Label" and control.Type ~= "Divider" then
-				hasAction = true
-				local hasCallback = type(control.Callback) == "function"
-				if control.Type == "Textbox" then
-					hasCallback = hasCallback or type(control.OnChanged) == "function"
-				end
-				if not hasCallback then
-					warn("TabsBarGUI: interactive controls require Callback or OnChanged")
-					return nil
-				end
-			end
-			if control.Id then
-				if controlIds[control.Id] or State.ControlRefs[control.Id] then
-					warn("TabsBarGUI: control IDs must be unique")
-					return nil
-				end
-				controlIds[control.Id] = true
-			end
-		end
-	end
-	if not hasAction then
-		warn("TabsBarGUI: every Tab requires at least one interactive control")
+	local valid, reason = ValidateSectionDefinitions(tab.SectionsData)
+	if not valid then
+		warn("TabsBarGUI: " .. reason)
 		return nil
 	end
 
@@ -1936,17 +2066,86 @@ function Tabs.AddTab(groupId, def)
 	CreateTabRow(tab)
 	Pages.CreatePageForTab(tab)
 	Tabs.ApplySidebarWidth()
+	Tabs.LayoutSidebar(false)
 
-	if def.Instant then
-		Tabs.LayoutSidebar(false)
-	else
-		Tabs.LayoutSidebar(false)
+	if not def.Instant then
 		local y = tab.RowRefs.Root.Position.Y.Offset
 		tab.RowRefs.Root.Position = UDim2.new(0, SidebarRowX() - 18, 0, y)
 		Utils.TweenObj(tab.RowRefs.Root, { Position = UDim2.new(0, SidebarRowX(), 0, y) }, 0.25)
 	end
+	if not State.ActiveTabId then
+		Tabs.SelectTab(id, true)
+	end
 
 	return id
+end
+
+function Tabs.AddSection(tabId, definition)
+	local tab = TabsById[tabId]
+	if not tab or type(definition) ~= "table" then
+		return nil
+	end
+	local valid, reason = ValidateSectionDefinitions({ definition })
+	if not valid then
+		warn("TabsBarGUI: " .. reason)
+		return nil
+	end
+	local controls = definition.Controls or {}
+	local section = Pages.AddSection(tab, definition)
+	if not section then
+		return nil
+	end
+	table.insert(tab.SectionsData, definition)
+	for _, control in ipairs(controls) do
+		local refs = Pages.AddControl(section, control)
+		if not refs then
+			Pages.RemoveSection(tab, section.Id)
+			table.remove(tab.SectionsData, #tab.SectionsData)
+			return nil
+		end
+	end
+	return section.Id
+end
+
+function Tabs.AddControl(tabId, sectionId, definition)
+	local tab = TabsById[tabId]
+	local section = State.SectionById[sectionId]
+	if not tab or not section or section.Tab ~= tab then
+		return nil
+	end
+	local valid, reason = ValidateControl(definition, {})
+	if not valid then
+		warn("TabsBarGUI: " .. reason)
+		return nil
+	end
+	return Pages.AddControl(section, definition)
+end
+
+function Tabs.RemoveControl(tabId, sectionId, controlId)
+	local tab = TabsById[tabId]
+	local section = State.SectionById[sectionId]
+	if not tab or not section or section.Tab ~= tab then
+		return false
+	end
+	return Pages.RemoveControl(section, controlId)
+end
+
+function Tabs.RemoveSection(tabId, sectionId)
+	local tab = TabsById[tabId]
+	local section = State.SectionById[sectionId]
+	if not tab or not section or section.Tab ~= tab then
+		return false
+	end
+	local removed = Pages.RemoveSection(tab, sectionId)
+	if removed then
+		for index, definition in ipairs(tab.SectionsData) do
+			if definition.Id == sectionId then
+				table.remove(tab.SectionsData, index)
+				break
+			end
+		end
+	end
+	return removed
 end
 
 local function FadeAndDestroy(obj)
@@ -1985,6 +2184,9 @@ function Tabs.RemoveTab(tabId)
 
 	if tab.RowRefs then
 		FadeAndDestroy(tab.RowRefs.Root)
+	end
+	for index = #tab.SectionRecords, 1, -1 do
+		Pages.RemoveSection(tab, tab.SectionRecords[index].Id)
 	end
 	if PagesByTabId[tabId] then
 		PagesByTabId[tabId]:Destroy()
@@ -2660,7 +2862,7 @@ function Window.BuildInterface()
 	UI.Sidebar = sidebar
 
 	UI.CasesLabel = Utils.CreateLabel(sidebar, {
-		Text = "Cases",
+		Text = "Navigation",
 		Font = Enum.Font.GothamBold,
 		TextSize = 17,
 		Color = PALETTE.PrimaryText,
@@ -2696,7 +2898,7 @@ function Window.BuildInterface()
 	UI.MainPanel = mainPanel
 
 	Utils.CreateLabel(mainPanel, {
-		Text = "St. Aurelia General",
+		Text = "Workspace",
 		Font = Enum.Font.Gotham,
 		TextSize = 13,
 		Color = PALETTE.SecondaryText,
@@ -2714,7 +2916,7 @@ function Window.BuildInterface()
 		ZIndex = 2,
 	})
 	UI.Breadcrumb2 = Utils.CreateLabel(mainPanel, {
-		Text = "Discharge Planner",
+		Text = "Select a tab",
 		Font = Enum.Font.GothamSemibold,
 		TextSize = 13,
 		Color = PALETTE.PrimaryText,
@@ -2733,7 +2935,7 @@ function Window.BuildInterface()
 	headerDivider.Parent = mainPanel
 
 	UI.Title = Utils.CreateLabel(mainPanel, {
-		Text = "Discharge Planner",
+		Text = "Select a tab",
 		Font = Enum.Font.GothamBold,
 		TextSize = 30,
 		Color = PALETTE.PrimaryText,
@@ -2743,7 +2945,7 @@ function Window.BuildInterface()
 	})
 
 	UI.Subtitle = Utils.CreateLabel(mainPanel, {
-		Text = "Agents prepare each discharge. A clinician signs off before the patient leaves.",
+		Text = "Create groups, tabs, sections and controls through the library API.",
 		Font = Enum.Font.Gotham,
 		TextSize = 14,
 		Color = PALETTE.SecondaryText,
@@ -2838,6 +3040,10 @@ local Main = {
 	end,
 
 	AddTab = Tabs.AddTab,
+	AddSection = Tabs.AddSection,
+	AddControl = Tabs.AddControl,
+	RemoveSection = Tabs.RemoveSection,
+	RemoveControl = Tabs.RemoveControl,
 	RemoveTab = Tabs.RemoveTab,
 	RenameTab = Tabs.RenameTab,
 	SetTabCount = Tabs.SetTabCount,

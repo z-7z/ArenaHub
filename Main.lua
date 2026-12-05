@@ -41,6 +41,10 @@ local Main = {
 	end,
 
 	AddTab = Tabs.AddTab,
+	AddSection = Tabs.AddSection,
+	AddControl = Tabs.AddControl,
+	RemoveSection = Tabs.RemoveSection,
+	RemoveControl = Tabs.RemoveControl,
 	RemoveTab = Tabs.RemoveTab,
 	RenameTab = Tabs.RenameTab,
 	SetTabCount = Tabs.SetTabCount,

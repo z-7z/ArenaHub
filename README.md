@@ -1,6 +1,151 @@
 # TabsBarGUI
 
-مكتبة واجهة Roblox مكتوبة بـ **Luau** وتستخدم Roblox `Instance` API. المكتبة لا تنشئ أي تبويب أو مجموعة تجريبية تلقائياً: أنت تنشئ النافذة، ثم المجموعات، ثم كل Tab مع Sections وعناصر تحكم حقيقية عبر الـ API.
+مكتبة واجهات Roblox بلغة Luau. المكتبة **لا تنشئ أي مجموعة أو Tab أو Section أو عنصر تحكم جاهز**. هي واجهة ومحرك فقط؛ أنت تبني محتوى سكربتك باستخدام API بهذا الترتيب:
+
+`Main.Create()` → `Main.AddGroup()` → `Main.AddTab()` → `Main.AddSection()` → `Main.AddControl()`
+
+## التشغيل عبر الرابط
+
+لتحميل المكتبة مع نافذة فارغة وإرجاع `Main` لتبني عليها محتواك:
+
+```lua
+local Main = loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/Loader.lua"))()
+```
+
+أو حمّل المكتبة مباشرة ثم أنشئ النافذة:
+
+```lua
+local Main = loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/TabsBarGUI.lua"))()
+Main.Create()
+```
+
+`Loader.lua` و`Example.lua` يفتحان النافذة فقط؛ بلا تابات تجريبية ولا Sections مفروضة. `Loader.lua` يعيد كائن `Main` لتكمل استدعاءات API في نفس سكربتك. أضف محتوى سكربتك بعد `Main.Create()`.
+
+في Roblox Studio يمكن وضع الملفات كـ ModuleScripts داخل `ReplicatedStorage/TabsBarGUI` وتشغيل `Example.lua` كـ LocalScript. عند عدم العثور على المجلد، Example يحمل الملف المجمّع من الرابط. بعد تعديل ملفات المكتبة أعد بناء الملف المجمّع بالأمر `python3 tools/build.py`.
+
+## بناء واجهة سكربتك بالـ API
+
+هذا مثال متكامل: كل Tab وSection وControl أدناه ينشأ من سكربتك، ولا يوجد محتوى افتراضي مخفي داخل المكتبة.
+
+```lua
+local Main = loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/TabsBarGUI.lua"))()
+Main.Create()
+
+local groupId = Main.AddGroup("Combat", "combat")
+
+local aimTabId = Main.AddTab(groupId, {
+    Id = "aim-tab",
+    Name = "Aim",
+    Icon = "crosshair",
+    Title = "Aim settings",
+    Subtitle = "Configure your own feature callbacks",
+})
+
+local targetSectionId = Main.AddSection(aimTabId, {
+    Id = "target-section",
+    Title = "Target options",
+    Subtitle = "This section is created by your script",
+})
+
+Main.AddControl(aimTabId, targetSectionId, {
+    Type = "Toggle",
+    Id = "aim-enabled",
+    Text = "Enable feature",
+    Default = false,
+    Callback = function(enabled)
+        print("Feature enabled:", enabled)
+    end,
+})
+
+Main.AddControl(aimTabId, targetSectionId, {
+    Type = "Slider",
+    Id = "aim-range",
+    Text = "Range",
+    Min = 1,
+    Max = 100,
+    Value = 25,
+    Increment = 1,
+    Callback = function(value)
+        print("Range:", value)
+    end,
+})
+
+local displaySectionId = Main.AddSection(aimTabId, {
+    Id = "display-section",
+    Title = "Display",
+    Controls = {
+        {
+            Type = "Dropdown",
+            Id = "display-mode",
+            Text = "Mode",
+            Options = { "Simple", "Detailed" },
+            Value = "Simple",
+            Callback = function(value)
+                print("Mode:", value)
+            end,
+        },
+        {
+            Type = "Button",
+            Id = "apply-settings",
+            Text = "Apply settings",
+            Style = "Primary",
+            Callback = function()
+                print("Settings applied")
+            end,
+        },
+    },
+})
+
+Main.AddRailItem({ Id = "aim-shortcut", TabId = aimTabId, Icon = "crosshair" })
+Main.SelectTab(aimTabId)
+```
+
+`AddTab` لا يتطلب `Sections` داخل التعريف؛ أنشئ Sections منفصلة بـ `AddSection`، ثم أضف عناصرها بـ `AddControl`. أو مرّر `Sections = { { Title = ..., Controls = {...} } }` داخل تعريف Tab إذا تفضّل إنشاء المحتوى دفعة واحدة. لا ينشئ النظام Section فارغاً من تلقاء نفسه.
+
+أول Tab ينشأ يصبح محدداً تلقائياً. يمكنك إنشاء المجموعات والتابات والـ Sections والـ Controls بعد `Main.Create()` مباشرة.
+
+## أنواع عناصر التحكم
+
+الأنواع المدعومة: `Toggle`, `Slider`, `Dropdown`, `Button`, `Textbox`, `ColorPicker`, `Keybind`, `Label`, `Divider`.
+
+كل عنصر تفاعلي يقبل `Callback`. الـ `Textbox` يقبل `Callback` عند الإرسال أو `OnChanged` للتحديث أثناء الكتابة. `Label` و`Divider` عناصر عرض ولا تحتاج Callback. ضع كل عناصر التاب داخل Section من سكربتك.
+
+## API
+
+```lua
+Main.Create()
+Main.AddGroup(name, optionalId)
+Main.AddTab(groupId, definition)
+Main.AddSection(tabId, definition)
+Main.AddControl(tabId, sectionId, controlDefinition)
+Main.RemoveControl(tabId, sectionId, controlId)
+Main.RemoveSection(tabId, sectionId)
+Main.RemoveTab(tabId)
+Main.RenameTab(tabId, name)
+Main.SetTabCount(tabId, count)
+Main.MoveTab(tabId, index)
+Main.SelectTab(tabId)
+Main.AddRailItem({ Id = "shortcut", TabId = tabId, Icon = "home" })
+Main.SetControl(controlId, value, fireCallback)
+Main.GetControl(controlId)
+Main.SetAccent(colorOrHex)
+Main.SetCompact(enabled)
+Main.SetSidebarWidth(pixels)
+Main.SetScale(scale)
+Main.SetCountsVisible(enabled)
+Main.SetTabFilter(text)
+Main.ToggleInterface()
+Main.Destroy()
+```
+
+`AddGroup`, `AddTab`, `AddSection` تعيد IDs تستخدمها مع بقية الدوال. `AddControl` يعيد مراجع عنصر التحكم، وعند وضع `Id` له يمكن تحديثه لاحقاً عبر `Main.SetControl` أو `Main.GetControl`. معرّفات Controls يجب أن تكون فريدة.
+
+## خصائص المكتبة
+
+- مجموعات قابلة للطي، تبويبات قابلة للسحب وإعادة الترتيب، حذف وإعادة تسمية وبحث.
+- API لإضافة عناصر Rail وربط كل عنصر بتبويب موجود.
+- Toggle وSlider وDropdown وButton وTextbox وColorPicker وKeybind وLabel وDivider.
+- تصميم متجاوب وثيم قابل للتعديل وأيقونات Roblox من Lucide sprite assets المضمّنة.
 
 ## الملفات
 
@@ -19,128 +164,4 @@ Modules/
 ├── Tabs.luau
 └── Window.luau
 tools/build.py
-```
-
-`TabsBarGUI.lua` هو ملف المكتبة المجمّع تلقائياً من `Main.lua` وملفات `Modules/`. `Example.lua` ينشئ المحتوى بالكامل باستخدام API المكتبة، ولا توجد Tabs جاهزة مضمنة في المكتبة. لا يوجد زر `+ Create Tab`؛ إنشاء Tab يتطلب تعريف Sections ومحتواها.
-
-## التشغيل عبر الرابط
-
-في Executor:
-
-```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/Example.lua"))()
-```
-
-لتحميل المكتبة دون المثال:
-
-```lua
-local Main = loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/TabsBarGUI.lua"))()
-Main.Create()
-```
-
-داخل Roblox Studio، ضع المكتبة كـ ModuleScripts داخل `ReplicatedStorage/TabsBarGUI`، ثم شغّل `Example.lua` من `LocalScript`. يعمل Example في Studio إذا وجد المجلد، وإلا يستخدم رابط الملف المجمّع.
-
-بعد تعديل ملفات المكتبة، أنشئ النسخة المجمّعة بالأمر:
-
-```bash
-python3 tools/build.py
-```
-
-## API: Tab → Sections → Controls
-
-كل Tab يحتاج Section واحداً على الأقل وفيه Controls؛ `AddTab` يرفض التبويب الفارغ. مثال كامل قابل للتشغيل:
-
-```lua
-local Main = loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/TabsBarGUI.lua"))()
-Main.Create()
-
-local group = Main.AddGroup("Tools", "tools")
-local tab = Main.AddTab(group, {
-    Id = "settings",
-    Name = "Settings",
-    Icon = "settings",
-    Title = "Settings",
-    Subtitle = "Live options",
-    Sections = {
-        {
-            Title = "Player options",
-            Controls = {
-                {
-                    Type = "Toggle",
-                    Id = "enabled",
-                    Text = "Enabled",
-                    Default = false,
-                    Callback = function(value)
-                        print("Enabled:", value)
-                    end,
-                },
-                {
-                    Type = "Slider",
-                    Id = "speed",
-                    Text = "Speed",
-                    Min = 1,
-                    Max = 10,
-                    Value = 5,
-                    Callback = function(value)
-                        print("Speed:", value)
-                    end,
-                },
-                {
-                    Type = "Dropdown",
-                    Id = "mode",
-                    Text = "Mode",
-                    Options = { "Safe", "Fast" },
-                    Value = "Safe",
-                    Callback = function(value)
-                        print("Mode:", value)
-                    end,
-                },
-                {
-                    Type = "Button",
-                    Text = "Apply",
-                    Style = "Primary",
-                    Callback = function()
-                        print("Applied")
-                    end,
-                },
-            },
-        },
-    },
-})
-
-Main.AddRailItem({ Id = "settings-shortcut", TabId = tab, Icon = "settings" })
-Main.SelectTab(tab)
-```
-
-الأنواع المدعومة: `Toggle`, `Slider`, `Dropdown`, `Button`, `Textbox`, `ColorPicker`, `Keybind`, `Label`, `Divider`. ضع عناصر التحكم داخل `Section.Controls`، واربط كل عنصر بوظيفته من خلال `Callback` أو `OnChanged`.
-
-## وظائف المكتبة
-
-- تبديل صفحات Tabs الحقيقية التي تحتوي Sections، مع مجموعات قابلة للطي والفتح.
-- سحب Tabs لإعادة ترتيبها ضمن المجموعة، وسحب أيقونات الـ Rail لإعادة ترتيبها.
-- حذف وإعادة تسمية التبويبات وتغيير العدد المعروض، والبحث في التبويبات.
-- إضافة أيقونات Rail من API وربط كل أيقونة بتبويب عبر `TabId`؛ النقر يفتح نفس التبويب.
-- عناصر تحكم عملية، ثيم قابل للتعديل، عرض جانبي متجاوب، وتحكم فعلي بمقياس الواجهة.
-- أيقونات Lucide مضمّنة كـ Roblox asset IDs داخل `Modules/Icons.luau`.
-
-## الوظائف الأساسية
-
-```lua
-Main.AddGroup(name, optionalId)
-Main.AddTab(groupId, definition)
-Main.RemoveTab(tabId)
-Main.RenameTab(tabId, name)
-Main.SetTabCount(tabId, count)
-Main.MoveTab(tabId, index)
-Main.SelectTab(tabId)
-Main.AddRailItem({ Id = "shortcut", TabId = tabId, Icon = "home" })
-Main.SetControl(controlId, value, fireCallback)
-Main.GetControl(controlId)
-Main.SetAccent(colorOrHex)
-Main.SetCompact(enabled)
-Main.SetSidebarWidth(pixels)
-Main.SetScale(scale)
-Main.SetCountsVisible(enabled)
-Main.SetTabFilter(text)
-Main.Destroy()
 ```
