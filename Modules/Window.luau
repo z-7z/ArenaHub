@@ -14,6 +14,19 @@ local UI = State.UI
 
 local Window = {}
 
+function Window.SetVisible(visible)
+	if UI.Container then
+		UI.Container.Visible = visible and true or false
+	end
+	if UI.ReopenButton then
+		UI.ReopenButton.Visible = not visible
+	end
+end
+
+function Window.ToggleInterface()
+	Window.SetVisible(not (UI.Container and UI.Container.Visible))
+end
+
 function Window.BuildInterface()
 	if State.Built then
 		return
@@ -52,6 +65,29 @@ function Window.BuildInterface()
 	uiScale.Parent = container
 	UI.Scale = uiScale
 	UI.Container = container
+	UI.SetVisible = Window.SetVisible
+	UI.ToggleVisibility = Window.ToggleInterface
+
+	local reopenButton = Utils.CreateButton(screenGui, {
+		Size = UDim2.new(0, 46, 0, 46),
+		Position = UDim2.new(1, -18, 1, -18),
+		AnchorPoint = Vector2.new(1, 1),
+		Bg = PALETTE.MainPanel,
+		Corner = 12,
+		ZIndex = 50,
+	})
+	reopenButton.Name = "ReopenInterfaceButton"
+	reopenButton.Visible = false
+	Utils.AddStroke(reopenButton, PALETTE.OuterBorder, 1)
+	Icons.Make(reopenButton, "eye", 19, PALETTE.PrimaryText, UDim2.new(0.5, 0, 0.5, 0), Vector2.new(0.5, 0.5), 51)
+	reopenButton.MouseEnter:Connect(function()
+		Utils.TweenObj(reopenButton, { BackgroundColor3 = PALETTE.Selected }, 0.14)
+	end)
+	reopenButton.MouseLeave:Connect(function()
+		Utils.TweenObj(reopenButton, { BackgroundColor3 = PALETTE.MainPanel }, 0.14)
+	end)
+	reopenButton.Activated:Connect(Window.ToggleInterface)
+	UI.ReopenButton = reopenButton
 
 	local shadow = Instance.new("Frame")
 	shadow.Name = "Shadow"
@@ -185,6 +221,28 @@ function Window.BuildInterface()
 		Position = UDim2.new(0, 212, 0, 2),
 		ZIndex = 2,
 	})
+
+	local hideButton = Utils.CreateButton(mainPanel, {
+		Size = UDim2.new(0, 34, 0, 34),
+		Position = UDim2.new(1, -16, 0, 6),
+		AnchorPoint = Vector2.new(1, 0),
+		Bg = PALETTE.InputBg,
+		Corner = 9,
+		ZIndex = 10,
+	})
+	hideButton.Name = "HideInterfaceButton"
+	Utils.AddStroke(hideButton, PALETTE.Border, 1)
+	Icons.Make(hideButton, "eye", 16, PALETTE.SecondaryText, UDim2.new(0.5, 0, 0.5, 0), Vector2.new(0.5, 0.5), 11)
+	hideButton.MouseEnter:Connect(function()
+		Utils.TweenObj(hideButton, { BackgroundColor3 = PALETTE.Selected }, 0.14)
+	end)
+	hideButton.MouseLeave:Connect(function()
+		Utils.TweenObj(hideButton, { BackgroundColor3 = PALETTE.InputBg }, 0.14)
+	end)
+	hideButton.Activated:Connect(function()
+		Window.SetVisible(false)
+	end)
+	UI.HideButton = hideButton
 
 	local headerDivider = Instance.new("Frame")
 	headerDivider.Name = "HeaderDivider"
