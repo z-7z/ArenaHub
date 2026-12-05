@@ -26,10 +26,10 @@ end
 
 function Widgets.ControlHeight(def)
 	if def.Type == "Toggle" then
-		return def.Desc and 52 or 40
+		return def.Desc and 56 or 46
 	end
 	if def.Type == "Slider" then
-		return 58
+		return 64
 	end
 	if def.Type == "Label" then
 		return def.Height or 36
@@ -37,7 +37,26 @@ function Widgets.ControlHeight(def)
 	if def.Type == "Divider" then
 		return 13
 	end
-	return 40
+	if def.Type == "Button" then
+		return def.Desc and 60 or 48
+	end
+	return 48
+end
+
+local function StyleControlSurface(root)
+	root.BackgroundColor3 = Hex("#151515")
+	root.BackgroundTransparency = 0
+	Utils.AddCorner(root, 9, "row")
+	local stroke = Utils.AddStroke(root, PALETTE.BorderSoft, 1)
+	root.MouseEnter:Connect(function()
+		Utils.TweenObj(root, { BackgroundColor3 = Hex("#1B1B1B") }, 0.14)
+		Utils.TweenObj(stroke, { Color = PALETTE.Border }, 0.14)
+	end)
+	root.MouseLeave:Connect(function()
+		Utils.TweenObj(root, { BackgroundColor3 = Hex("#151515") }, 0.14)
+		Utils.TweenObj(stroke, { Color = PALETTE.BorderSoft }, 0.14)
+	end)
+	return stroke
 end
 
 function Widgets.ClosePopup()
@@ -55,22 +74,23 @@ local function BuildToggle(parent, def)
 	root.BackgroundTransparency = 1
 	root.BorderSizePixel = 0
 	root.ZIndex = 1
+	StyleControlSurface(root)
 
 	if def.Desc then
 		Utils.CreateLabel(root, {
 			Text = def.Text or "",
 			TextSize = 14,
 			Color = PALETTE.PrimaryText,
-			Size = UDim2.new(1, -64, 0, 18),
-			Position = UDim2.new(0, 0, 0, 2),
+			Size = UDim2.new(1, -82, 0, 18),
+			Position = UDim2.new(0, 12, 0, 3),
 			ZIndex = 2,
 		})
 		Utils.CreateLabel(root, {
 			Text = def.Desc,
 			TextSize = 12,
 			Color = PALETTE.SecondaryText,
-			Size = UDim2.new(1, -64, 0, 16),
-			Position = UDim2.new(0, 0, 0, 22),
+			Size = UDim2.new(1, -82, 0, 16),
+			Position = UDim2.new(0, 12, 0, 25),
 			ZIndex = 2,
 		})
 	else
@@ -78,15 +98,16 @@ local function BuildToggle(parent, def)
 			Text = def.Text or "",
 			TextSize = 14,
 			Color = PALETTE.PrimaryText,
-			Size = UDim2.new(1, -64, 1, 0),
+			Position = UDim2.new(0, 12, 0, 0),
+			Size = UDim2.new(1, -82, 1, 0),
 			ZIndex = 2,
 		})
 	end
 
 	local pill = Utils.CreateButton(root, {
-		Size = UDim2.new(0, 46, 0, 26),
+		Size = UDim2.new(0, 44, 0, 24),
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, 0, 0.5, 0),
+		Position = UDim2.new(1, -12, 0.5, 0),
 		Bg = PALETTE.ToggleOff,
 		Corner = 13,
 		ZIndex = 2,
@@ -94,16 +115,18 @@ local function BuildToggle(parent, def)
 
 	local knob = Instance.new("Frame")
 	knob.Name = "Knob"
-	knob.Size = UDim2.new(0, 20, 0, 20)
+	knob.Size = UDim2.new(0, 18, 0, 18)
 	knob.BackgroundColor3 = PALETTE.KnobOff
 	knob.BorderSizePixel = 0
 	knob.ZIndex = 3
-	Utils.AddCorner(knob, 10)
+	Utils.AddCorner(knob, 9)
 	knob.Parent = pill
 
+	local toggleStroke = Utils.AddStroke(pill, PALETTE.Border, 1)
 	local state = def.Default and true or false
 	if state then
 		pill.BackgroundColor3 = PALETTE.Accent
+		toggleStroke.Color = PALETTE.Accent
 		knob.BackgroundColor3 = PALETTE.White
 		knob.Position = UDim2.new(0, 23, 0, 3)
 	else
@@ -115,9 +138,11 @@ local function BuildToggle(parent, def)
 	local function refresh()
 		if state then
 			Utils.TweenObj(pill, { BackgroundColor3 = PALETTE.Accent }, 0.18)
+			Utils.TweenObj(toggleStroke, { Color = PALETTE.Accent }, 0.18)
 			Utils.TweenObj(knob, { Position = UDim2.new(0, 23, 0, 3), BackgroundColor3 = PALETTE.White }, 0.18)
 		else
 			Utils.TweenObj(pill, { BackgroundColor3 = PALETTE.ToggleOff }, 0.18)
+			Utils.TweenObj(toggleStroke, { Color = PALETTE.Border }, 0.18)
 			Utils.TweenObj(knob, { Position = UDim2.new(0, 3, 0, 3), BackgroundColor3 = PALETTE.KnobOff }, 0.18)
 		end
 	end
@@ -149,21 +174,28 @@ end
 local function BuildSlider(parent, def)
 	local minV = def.Min or 0
 	local maxV = def.Max or 100
+	if maxV <= minV then
+		maxV = minV + 1
+	end
 	local inc = def.Increment or 1
+	if inc <= 0 then
+		inc = 1
+	end
 
 	local root = Instance.new("Frame")
 	root.Name = "Slider"
-	root.Size = UDim2.new(1, 0, 0, 58)
+	root.Size = UDim2.new(1, 0, 0, Widgets.ControlHeight(def))
 	root.BackgroundTransparency = 1
 	root.BorderSizePixel = 0
 	root.ZIndex = 1
+	StyleControlSurface(root)
 
 	Utils.CreateLabel(root, {
 		Text = def.Text or "",
 		TextSize = 14,
 		Color = PALETTE.PrimaryText,
-		Size = UDim2.new(0, 240, 0, 20),
-		Position = UDim2.new(0, 0, 0, 0),
+		Size = UDim2.new(1, -150, 0, 20),
+		Position = UDim2.new(0, 12, 0, 2),
 		ZIndex = 2,
 	})
 
@@ -172,24 +204,24 @@ local function BuildSlider(parent, def)
 		TextSize = 13,
 		Color = PALETTE.TrackText,
 		Size = UDim2.new(0, 110, 0, 20),
-		Position = UDim2.new(1, 0, 0, 0),
+		Position = UDim2.new(1, -12, 0, 2),
 		AnchorPoint = Vector2.new(1, 0),
 		XAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 2,
 	})
 
 	local trackBtn = Utils.CreateButton(root, {
-		Size = UDim2.new(1, 0, 0, 20),
-		Position = UDim2.new(0, 0, 0, 30),
+		Size = UDim2.new(1, -24, 0, 20),
+		Position = UDim2.new(0, 12, 0, 34),
 		Transparency = 1,
 		ZIndex = 2,
 	})
 
 	local trackBg = Instance.new("Frame")
 	trackBg.BorderSizePixel = 0
-	trackBg.BackgroundColor3 = Hex("#2A2A2A")
-	trackBg.Size = UDim2.new(1, 0, 0, 6)
-	trackBg.Position = UDim2.new(0, 0, 0, 7)
+	trackBg.BackgroundColor3 = Hex("#303030")
+	trackBg.Size = UDim2.new(1, 0, 0, 5)
+	trackBg.Position = UDim2.new(0, 0, 0, 8)
 	trackBg.ZIndex = 3
 	Utils.AddCorner(trackBg, 3)
 	trackBg.Parent = trackBtn
@@ -197,8 +229,8 @@ local function BuildSlider(parent, def)
 	local fill = Instance.new("Frame")
 	fill.BorderSizePixel = 0
 	fill.BackgroundColor3 = PALETTE.Accent
-	fill.Size = UDim2.new(0, 0, 0, 6)
-	fill.Position = UDim2.new(0, 0, 0, 7)
+	fill.Size = UDim2.new(0, 0, 0, 5)
+	fill.Position = UDim2.new(0, 0, 0, 8)
 	fill.ZIndex = 4
 	Utils.AddCorner(fill, 3)
 	fill.Parent = trackBtn
@@ -207,12 +239,12 @@ local function BuildSlider(parent, def)
 	local knob = Instance.new("Frame")
 	knob.Name = "Knob"
 	knob.AnchorPoint = Vector2.new(0.5, 0.5)
-	knob.Size = UDim2.new(0, 16, 0, 16)
+	knob.Size = UDim2.new(0, 18, 0, 18)
 	knob.Position = UDim2.new(0, 0, 0.5, 0)
 	knob.BackgroundColor3 = PALETTE.White
 	knob.BorderSizePixel = 0
 	knob.ZIndex = 5
-	Utils.AddCorner(knob, 8)
+	Utils.AddCorner(knob, 9)
 	local knobStroke = Utils.AddStroke(knob, PALETTE.Accent, 2)
 	Utils.RegisterAccent(knobStroke, "stroke")
 	knob.Parent = trackBtn
@@ -227,7 +259,7 @@ local function BuildSlider(parent, def)
 
 	local function applyVisual()
 		local alpha = (value - minV) / (maxV - minV)
-		fill.Size = UDim2.new(alpha, 0, 0, 6)
+		fill.Size = UDim2.new(alpha, 0, 0, 5)
 		knob.Position = UDim2.new(alpha, 0, 0.5, 0)
 		valueLabel.Text = formatValue(value)
 	end
@@ -272,10 +304,11 @@ local function BuildDropdown(parent, def)
 
 	local root = Instance.new("Frame")
 	root.Name = "Dropdown"
-	root.Size = UDim2.new(1, 0, 0, 40)
+	root.Size = UDim2.new(1, 0, 0, Widgets.ControlHeight(def))
 	root.BackgroundTransparency = 1
 	root.BorderSizePixel = 0
 	root.ZIndex = 1
+	StyleControlSurface(root)
 
 	local section = parent.Parent
 
@@ -283,15 +316,16 @@ local function BuildDropdown(parent, def)
 		Text = def.Text or "",
 		TextSize = 14,
 		Color = PALETTE.PrimaryText,
-		Size = UDim2.new(1, -204, 1, 0),
+		Position = UDim2.new(0, 12, 0, 0),
+		Size = UDim2.new(1, -226, 1, 0),
 		ZIndex = 2,
 	})
 
 	local face = Utils.CreateButton(root, {
 		Size = UDim2.new(0, 190, 0, 36),
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, 0, 0.5, 0),
-		Bg = Hex("#1A1A1A"),
+		Position = UDim2.new(1, -12, 0.5, 0),
+		Bg = Hex("#191919"),
 		Corner = 9,
 		ZIndex = 2,
 	})
@@ -300,7 +334,7 @@ local function BuildDropdown(parent, def)
 	local faceLabel = Utils.CreateLabel(face, {
 		Text = def.Value or options[1] or "",
 		TextSize = 13,
-		Color = PALETTE.TrackText,
+		Color = PALETTE.PrimaryText,
 		Size = UDim2.new(1, -34, 1, 0),
 		Position = UDim2.new(0, 12, 0, 0),
 		Truncate = true,
@@ -313,7 +347,7 @@ local function BuildDropdown(parent, def)
 	local popup = Instance.new("Frame")
 	popup.Name = "DropdownPopup"
 	popup.AnchorPoint = Vector2.new(1, 0)
-	popup.Position = UDim2.new(1, 0, 1, 4)
+	popup.Position = UDim2.new(1, -12, 1, 4)
 	popup.Size = UDim2.new(0, 190, 0, popupHeight)
 	popup.BackgroundColor3 = Hex("#1B1B1B")
 	popup.BorderSizePixel = 0
@@ -327,10 +361,16 @@ local function BuildDropdown(parent, def)
 	local value = def.Value or options[1]
 	local refs = { Type = "Dropdown", Root = root }
 	local checks = {}
+	local optionRows = {}
+	local optionLabels = {}
 
 	local function refreshChecks()
 		for i, option in ipairs(options) do
-			checks[i].Visible = option == value
+			local selected = option == value
+			checks[i].Visible = selected
+			optionRows[i].BackgroundTransparency = selected and 0 or 1
+			optionRows[i].BackgroundColor3 = PALETTE.RowActive
+			optionLabels[i].TextColor3 = selected and PALETTE.PrimaryText or PALETTE.TrackText
 		end
 	end
 
@@ -342,7 +382,7 @@ local function BuildDropdown(parent, def)
 			Corner = 8,
 			ZIndex = 61,
 		})
-		Utils.CreateLabel(btn, {
+		local optionLabel = Utils.CreateLabel(btn, {
 			Text = option,
 			TextSize = 13,
 			Color = PALETTE.TrackText,
@@ -351,6 +391,8 @@ local function BuildDropdown(parent, def)
 			Truncate = true,
 			ZIndex = 62,
 		})
+		optionRows[i] = btn
+		optionLabels[i] = optionLabel
 		local check = Icons.Make(btn, "check", 16, PALETTE.Accent, UDim2.new(1, -20, 0.5, 0), Vector2.new(0.5, 0.5), 62)
 		Utils.RegisterAccent(check, "tint")
 		check.Visible = option == value
@@ -415,10 +457,10 @@ local function BuildDropdown(parent, def)
 		end
 	end)
 	face.MouseEnter:Connect(function()
-		Utils.TweenObj(face, { BackgroundColor3 = Hex("#222222") }, 0.15)
+		Utils.TweenObj(face, { BackgroundColor3 = Hex("#252525") }, 0.15)
 	end)
 	face.MouseLeave:Connect(function()
-		Utils.TweenObj(face, { BackgroundColor3 = Hex("#1A1A1A") }, 0.15)
+		Utils.TweenObj(face, { BackgroundColor3 = Hex("#191919") }, 0.15)
 	end)
 
 	root.Parent = parent
@@ -428,20 +470,23 @@ end
 local function BuildButton(parent, def)
 	local root = Instance.new("Frame")
 	root.Name = "Button"
-	root.Size = UDim2.new(1, 0, 0, 42)
+	root.Size = UDim2.new(1, 0, 0, Widgets.ControlHeight(def))
 	root.BackgroundTransparency = 1
 	root.BorderSizePixel = 0
 	root.ZIndex = 1
 
 	local style = def.Style or "Secondary"
-	local baseColor = Hex("#1E1E1E")
+	local baseColor = Hex("#242424")
 	local textColor = PALETTE.PrimaryText
+	local outlineColor = PALETTE.Border
 	if style == "Primary" then
 		baseColor = PALETTE.Accent
 		textColor = Hex("#201503")
+		outlineColor = Utils.Shade(PALETTE.Accent, -0.2)
 	elseif style == "Danger" then
 		baseColor = PALETTE.DangerBg
 		textColor = PALETTE.DangerText
+		outlineColor = PALETTE.DangerBorder
 	end
 
 	local btn = Utils.CreateButton(root, {
@@ -449,19 +494,24 @@ local function BuildButton(parent, def)
 		Font = Enum.Font.GothamSemibold,
 		TextSize = 14,
 		Color = textColor,
-		Size = UDim2.new(1, 0, 0, 40),
+		Size = UDim2.new(1, 0, 0, 42),
+		Position = UDim2.new(0, 0, 0, 3),
 		Bg = baseColor,
-		Corner = 10,
+		Corner = 9,
 		CornerKind = "row",
+		XAlignment = def.Icon and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center,
 		ZIndex = 2,
 	})
-
+	local buttonStroke = Utils.AddStroke(btn, outlineColor, 1)
 	if style == "Primary" then
 		Utils.RegisterAccent(btn, "bg")
-	elseif style == "Danger" then
-		Utils.AddStroke(btn, PALETTE.DangerBorder, 1)
+	end
+
+	if def.Icon then
+		Utils.AddPadding(btn, 42, 0, 14, 0)
+		Icons.Make(btn, def.Icon, 17, textColor, UDim2.new(0, 21, 0.5, 0), Vector2.new(0.5, 0.5), 3)
 	else
-		Utils.AddStroke(btn, PALETTE.Border, 1)
+		Utils.AddPadding(btn, 14, 0, 14, 0)
 	end
 
 	local function currentBase()
@@ -472,28 +522,43 @@ local function BuildButton(parent, def)
 	end
 
 	btn.MouseEnter:Connect(function()
+		local hoverColor
 		if style == "Primary" then
-			Utils.TweenObj(btn, { BackgroundColor3 = Utils.Shade(currentBase(), 0.18) }, 0.15)
+			hoverColor = Utils.Shade(currentBase(), 0.12)
 		elseif style == "Danger" then
-			Utils.TweenObj(btn, { BackgroundColor3 = Hex("#3A1E1E") }, 0.15)
+			hoverColor = Hex("#3A2020")
 		else
-			Utils.TweenObj(btn, { BackgroundColor3 = Hex("#262626") }, 0.15)
+			hoverColor = Hex("#303030")
 		end
+		Utils.TweenObj(btn, { BackgroundColor3 = hoverColor }, 0.14)
+		Utils.TweenObj(buttonStroke, { Color = style == "Primary" and PALETTE.Accent or PALETTE.OuterBorder }, 0.14)
 	end)
 	btn.MouseLeave:Connect(function()
-		Utils.TweenObj(btn, { BackgroundColor3 = currentBase() }, 0.15)
+		Utils.TweenObj(btn, { BackgroundColor3 = currentBase() }, 0.14)
+		Utils.TweenObj(buttonStroke, { Color = outlineColor }, 0.14)
 	end)
 	btn.Activated:Connect(function()
-		Utils.TweenObj(btn, { BackgroundColor3 = Utils.Shade(currentBase(), -0.15) }, 0.07)
-		task.delay(0.09, function()
-			Utils.TweenObj(btn, { BackgroundColor3 = currentBase() }, 0.15)
+		Utils.TweenObj(btn, { BackgroundColor3 = Utils.Shade(currentBase(), -0.1) }, 0.06)
+		task.delay(0.08, function()
+			Utils.TweenObj(btn, { BackgroundColor3 = currentBase() }, 0.13)
 		end)
 		if def.Callback then
 			def.Callback()
 		end
 	end)
 
-	local refs = { Type = "Button", Root = root }
+	if def.Desc then
+		Utils.CreateLabel(root, {
+			Text = def.Desc,
+			TextSize = 11,
+			Color = PALETTE.SecondaryText,
+			Size = UDim2.new(1, -8, 0, 14),
+			Position = UDim2.new(0, 4, 0, 45),
+			ZIndex = 2,
+		})
+	end
+
+	local refs = { Type = "Button", Root = root, Button = btn }
 	function refs.Set() end
 	function refs.Get()
 		return nil
@@ -506,24 +571,26 @@ end
 local function BuildTextbox(parent, def)
 	local root = Instance.new("Frame")
 	root.Name = "Textbox"
-	root.Size = UDim2.new(1, 0, 0, 40)
+	root.Size = UDim2.new(1, 0, 0, Widgets.ControlHeight(def))
 	root.BackgroundTransparency = 1
 	root.BorderSizePixel = 0
 	root.ZIndex = 1
+	StyleControlSurface(root)
 
 	if def.Text then
 		Utils.CreateLabel(root, {
 			Text = def.Text,
 			TextSize = 14,
 			Color = PALETTE.PrimaryText,
-			Size = UDim2.new(1, -214, 1, 0),
+			Position = UDim2.new(0, 12, 0, 0),
+			Size = UDim2.new(1, -238, 1, 0),
 			ZIndex = 2,
 		})
 	end
 
 	local box = Instance.new("TextBox")
 	box.AnchorPoint = Vector2.new(1, 0.5)
-	box.Position = UDim2.new(1, 0, 0.5, 0)
+	box.Position = UDim2.new(1, -12, 0.5, 0)
 	box.Size = UDim2.new(0, 200, 0, 36)
 	box.BackgroundColor3 = PALETTE.InputBg
 	box.BorderSizePixel = 0
@@ -537,7 +604,7 @@ local function BuildTextbox(parent, def)
 	box.TextXAlignment = Enum.TextXAlignment.Left
 	box.ZIndex = 2
 	Utils.AddCorner(box, 9)
-	Utils.AddStroke(box, PALETTE.Border, 1)
+	local inputStroke = Utils.AddStroke(box, PALETTE.Border, 1)
 	if def.Icon then
 		Utils.AddPadding(box, 34, 0, 10, 0)
 		Icons.Make(box, def.Icon, 16, PALETTE.SecondaryText, UDim2.new(0, 18, 0.5, 0), Vector2.new(0.5, 0.5), 3)
@@ -554,7 +621,11 @@ local function BuildTextbox(parent, def)
 		return box.Text
 	end
 
+	box.Focused:Connect(function()
+		Utils.TweenObj(inputStroke, { Color = PALETTE.Accent }, 0.14)
+	end)
 	box.FocusLost:Connect(function(enterPressed)
+		Utils.TweenObj(inputStroke, { Color = PALETTE.Border }, 0.14)
 		if enterPressed and def.Callback then
 			def.Callback(box.Text)
 		end
@@ -573,10 +644,11 @@ end
 local function BuildColorPicker(parent, def)
 	local root = Instance.new("Frame")
 	root.Name = "ColorPicker"
-	root.Size = UDim2.new(1, 0, 0, 40)
+	root.Size = UDim2.new(1, 0, 0, Widgets.ControlHeight(def))
 	root.BackgroundTransparency = 1
 	root.BorderSizePixel = 0
 	root.ZIndex = 1
+	StyleControlSurface(root)
 
 	local section = parent.Parent
 
@@ -584,16 +656,17 @@ local function BuildColorPicker(parent, def)
 		Text = def.Text or "",
 		TextSize = 14,
 		Color = PALETTE.PrimaryText,
-		Size = UDim2.new(1, -174, 1, 0),
+		Position = UDim2.new(0, 12, 0, 0),
+		Size = UDim2.new(1, -194, 1, 0),
 		ZIndex = 2,
 	})
 
 	local current = def.Value or Hex("#FFB52E")
 
 	local swatch = Utils.CreateButton(root, {
-		Size = UDim2.new(0, 160, 0, 34),
+		Size = UDim2.new(0, 148, 0, 34),
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, 0, 0.5, 0),
+		Position = UDim2.new(1, -12, 0.5, 0),
 		Bg = current,
 		Corner = 9,
 		ZIndex = 2,
@@ -616,7 +689,7 @@ local function BuildColorPicker(parent, def)
 	local popup = Instance.new("Frame")
 	popup.Name = "ColorPopup"
 	popup.AnchorPoint = Vector2.new(1, 0)
-	popup.Position = UDim2.new(1, 0, 1, 4)
+	popup.Position = UDim2.new(1, -12, 1, 4)
 	popup.Size = UDim2.new(0, popupW, 0, popupH)
 	popup.BackgroundColor3 = Hex("#1B1B1B")
 	popup.BorderSizePixel = 0
@@ -710,28 +783,30 @@ end
 local function BuildKeybind(parent, def)
 	local root = Instance.new("Frame")
 	root.Name = "Keybind"
-	root.Size = UDim2.new(1, 0, 0, 40)
+	root.Size = UDim2.new(1, 0, 0, Widgets.ControlHeight(def))
 	root.BackgroundTransparency = 1
 	root.BorderSizePixel = 0
 	root.ZIndex = 1
+	StyleControlSurface(root)
 
 	Utils.CreateLabel(root, {
 		Text = def.Text or "",
 		TextSize = 14,
 		Color = PALETTE.PrimaryText,
-		Size = UDim2.new(1, -164, 1, 0),
+		Position = UDim2.new(0, 12, 0, 0),
+		Size = UDim2.new(1, -190, 1, 0),
 		ZIndex = 2,
 	})
 
 	local btn = Utils.CreateButton(root, {
 		Size = UDim2.new(0, 150, 0, 36),
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, 0, 0.5, 0),
+		Position = UDim2.new(1, -12, 0.5, 0),
 		Bg = PALETTE.InputBg,
-		Corner = 9,
+		Corner = 8,
 		ZIndex = 2,
 	})
-	Utils.AddStroke(btn, PALETTE.Border, 1)
+	local keyStroke = Utils.AddStroke(btn, PALETTE.Border, 1)
 
 	local keyLabel = Utils.CreateLabel(btn, {
 		Font = Enum.Font.Code,
@@ -757,6 +832,7 @@ local function BuildKeybind(parent, def)
 	function refs.Set(v, fire)
 		current = v
 		keyLabel.Text = displayName()
+		Utils.TweenObj(keyStroke, { Color = PALETTE.Border }, 0.12)
 		if fire ~= false and def.Callback then
 			def.Callback(current)
 		end
@@ -767,7 +843,8 @@ local function BuildKeybind(parent, def)
 
 	btn.Activated:Connect(function()
 		State.ListeningBind = refs
-		keyLabel.Text = "..."
+		keyLabel.Text = "Press a key"
+		Utils.TweenObj(keyStroke, { Color = PALETTE.Accent }, 0.12)
 	end)
 	btn.MouseEnter:Connect(function()
 		Utils.TweenObj(btn, { BackgroundColor3 = Hex("#222222") }, 0.15)
@@ -969,7 +1046,9 @@ function Widgets.HandleInputBegan(input, gameProcessed)
 		return
 	end
 	if Theme.Settings.ToggleKey and input.KeyCode == Theme.Settings.ToggleKey and not UserInputService:GetFocusedTextBox() then
-		if State.UI.Container then
+		if State.UI.ToggleVisibility then
+			State.UI.ToggleVisibility()
+		elseif State.UI.Container then
 			State.UI.Container.Visible = not State.UI.Container.Visible
 		end
 	end

@@ -19,7 +19,7 @@ local function ResetSettings()
 
 	Utils.SetAccent(Theme.DefaultAccent)
 	Utils.SetCornerRadius("card", 12)
-	Utils.SetCornerRadius("row", 12)
+	Utils.SetCornerRadius("row", Theme.Sizes.CornerRow)
 
 	Tabs.SetTabFilter("")
 	Tabs.RefreshResponsive()
@@ -97,10 +97,13 @@ local Main = {
 	SetTabFilter = Tabs.SetTabFilter,
 	ResetSettings = ResetSettings,
 
-	ToggleInterface = function()
-		if State.UI.Container then
-			State.UI.Container.Visible = not State.UI.Container.Visible
-		end
+	ToggleInterface = Window.ToggleInterface,
+	SetInterfaceVisible = Window.SetVisible,
+	HideInterface = function()
+		Window.SetVisible(false)
+	end,
+	ShowInterface = function()
+		Window.SetVisible(true)
 	end,
 
 	SelectRailItem = function(railId, instant)
