@@ -15,17 +15,16 @@ local PagesByTabId = State.PagesByTabId
 local RailById = State.RailById
 
 local Tabs = {}
-
-local RAIL_ITEMS = {
-	{ Id = "home", Icon = "home" },
-	{ Id = "calendar", Icon = "calendar" },
-	{ Id = "documents", Icon = "file-text" },
-	{ Id = "beds", Icon = "bed" },
-	{ Id = "clipboard", Icon = "clipboard-check", Badge = "8" },
-	{ Id = "discharge", Icon = "log-out" },
-	{ Id = "history", Icon = "history" },
-	{ Id = "library", Icon = "book-open" },
-	{ Id = "team", Icon = "users", Bottom = true },
+local CONTROL_TYPES = {
+	Toggle = true,
+	Slider = true,
+	Dropdown = true,
+	Button = true,
+	Textbox = true,
+	ColorPicker = true,
+	Keybind = true,
+	Label = true,
+	Divider = true,
 }
 
 local function EffectiveSidebarWidth()
@@ -76,13 +75,6 @@ function Tabs.LayoutSidebar(animate, excludeTabId, duration)
 			end
 		end
 
-		if group.AddRefs then
-			group.AddRefs.Root.Visible = not group.Collapsed
-			if not group.Collapsed then
-				place(group.AddRefs.Root, UDim2.new(0, rowX, 0, y), false)
-				y = y + SIZES.RowHeight + SIZES.RowGap
-			end
-		end
 	end
 
 	UI.SidebarScroll.CanvasSize = UDim2.new(0, 0, 0, y + 16)
@@ -104,28 +96,6 @@ function Tabs.RefreshRowStyle(tab, isActive)
 		Utils.TweenObj(refs.Icon, { ImageColor3 = PALETTE.SecondaryText }, 0.18)
 		Utils.TweenObj(refs.Name, { TextColor3 = PALETTE.TrackText }, 0.18)
 		Utils.TweenObj(refs.Count, { TextColor3 = PALETTE.SecondaryText }, 0.18)
-	end
-end
-
-function Tabs.UpdateSummaryCounts()
-	local allTab = TabsById["all"]
-	local statusGroup = nil
-	for _, g in ipairs(Groups) do
-		if g.Name == "Status" then
-			statusGroup = g
-			break
-		end
-	end
-	if allTab and statusGroup and allTab.RowRefs then
-		local sum = 0
-		for _, id in ipairs(statusGroup.TabIds) do
-			local t = TabsById[id]
-			if t and t.Count then
-				sum = sum + t.Count
-			end
-		end
-		allTab.Count = sum
-		allTab.RowRefs.Count.Text = tostring(sum)
 	end
 end
 
@@ -156,16 +126,6 @@ function Tabs.ApplySidebarWidth()
 				group.HeaderRefs.Chevron.Position = UDim2.new(0.5, 0, 0.5, 0)
 			else
 				group.HeaderRefs.Chevron.Position = UDim2.new(0, 11, 0.5, 0)
-			end
-		end
-		if group.AddRefs then
-			group.AddRefs.Root.Size = UDim2.new(0, rowW, 0, SIZES.RowHeight)
-			group.AddRefs.Name.Visible = not compact
-			group.AddRefs.Name.Size = UDim2.new(0, math.max(40, rowW - 50), 0, SIZES.RowHeight)
-			if compact then
-				group.AddRefs.Icon.Position = UDim2.new(0.5, 0, 0.5, 0)
-			else
-				group.AddRefs.Icon.Position = UDim2.new(0, 20, 0.5, 0)
 			end
 		end
 	end
@@ -219,7 +179,9 @@ function Tabs.RefreshResponsive()
 	end
 	local viewport = camera.ViewportSize
 	State.CompactEffective = Settings.Compact or viewport.X < 700
-	if not Settings.ScaleOverride then
+	if Settings.ScaleOverride then
+		UI.Scale.Scale = math.clamp(Settings.ScaleOverride, 0.28, 1.1)
+	else
 		UI.Scale.Scale = math.clamp(math.min(viewport.X / 1240, viewport.Y / 800), 0.28, 1.05)
 	end
 	Tabs.ApplySidebarWidth()
@@ -297,54 +259,6 @@ local function CreateGroupHeader(group)
 	end)
 
 	group.HeaderRefs = { Root = root, Chevron = chevron, Name = name }
-end
-
-local function CreateAddRow(group)
-	local rowW = EffectiveSidebarWidth() - SidebarRowX() * 2
-	local root = Utils.CreateButton(UI.SidebarScroll, {
-		Size = UDim2.new(0, rowW, 0, SIZES.RowHeight),
-		Position = UDim2.new(0, 12, 0, -400),
-		Transparency = 1,
-		Corner = SIZES.CornerRow,
-		CornerKind = "row",
-		ZIndex = 1,
-	})
-
-	local icon = Icons.Make(root, "plus", 16, PALETTE.SecondaryText, UDim2.new(0, 20, 0.5, 0), Vector2.new(0.5, 0.5), 2)
-
-	local name = Utils.CreateLabel(root, {
-		Text = "Add " .. group.Name,
-		Font = Enum.Font.Gotham,
-		TextSize = 14,
-		Color = PALETTE.SecondaryText,
-		Size = UDim2.new(0, math.max(40, rowW - 50), 0, SIZES.RowHeight),
-		Position = UDim2.new(0, 38, 0, 0),
-		ZIndex = 2,
-	})
-
-	root.MouseEnter:Connect(function()
-		Utils.TweenObj(root, { BackgroundColor3 = PALETTE.Hover, BackgroundTransparency = 0 }, 0.15)
-		Utils.TweenObj(icon, { ImageColor3 = PALETTE.PrimaryText }, 0.15)
-		Utils.TweenObj(name, { TextColor3 = PALETTE.TrackText }, 0.15)
-	end)
-	root.MouseLeave:Connect(function()
-		Utils.TweenObj(root, { BackgroundTransparency = 1 }, 0.15)
-		Utils.TweenObj(icon, { ImageColor3 = PALETTE.SecondaryText }, 0.15)
-		Utils.TweenObj(name, { TextColor3 = PALETTE.SecondaryText }, 0.15)
-	end)
-	root.Activated:Connect(function()
-		State.NewTabCounter = State.NewTabCounter + 1
-		local newId = Tabs.AddTab(group.Id, {
-			Name = "New Tab " .. State.NewTabCounter,
-			Icon = "sparkles",
-			Count = 0,
-		})
-		if newId then
-			Tabs.SelectTab(newId)
-		end
-	end)
-
-	group.AddRefs = { Root = root, Icon = icon, Name = name }
 end
 
 local function CreateTabRow(tab)
@@ -471,13 +385,11 @@ function Tabs.CreateGroup(id, name)
 		Collapsed = false,
 		TabIds = {},
 		HeaderRefs = nil,
-		AddRefs = nil,
 	}
 	GroupById[id] = group
 	table.insert(Groups, group)
 	if name then
 		CreateGroupHeader(group)
-		CreateAddRow(group)
 	end
 	return id
 end
@@ -500,24 +412,58 @@ function Tabs.AddTab(groupId, def)
 		Icon = def.Icon,
 		Count = def.Count,
 		GroupId = groupId,
-		Def = def,
-		CodePrefix = def.CodePrefix,
+		Sections = def.Sections,
 		PageTitle = def.Title,
-		PageSubtitle = def.Subtitle,
+		PageSubtitle = def.Subtitle or "",
 		Filtered = false,
 		RowRefs = nil,
-		ColumnsData = nil,
-		ColumnRefs = {},
 		ControlRefs = {},
 		PageRefs = nil,
 	}
 
-	if not tab.PageSubtitle then
-		if group.Name then
-			tab.PageSubtitle = string.format("Cases in %s · %s total", group.Name, tostring(tab.Count or 0))
-		else
-			tab.PageSubtitle = "Everything in one place."
+	if type(tab.Name) ~= "string" or tab.Name == "" or tab.Icon == nil then
+		warn("TabsBarGUI: AddTab requires a name and icon")
+		return nil
+	end
+	if type(tab.Sections) ~= "table" or #tab.Sections == 0 then
+		warn("TabsBarGUI: AddTab requires Sections with controls")
+		return nil
+	end
+	local hasAction = false
+	local controlIds = {}
+	for _, section in ipairs(tab.Sections) do
+		if type(section) ~= "table" or type(section.Controls) ~= "table" or #section.Controls == 0 then
+			warn("TabsBarGUI: every Section must contain controls")
+			return nil
 		end
+		for _, control in ipairs(section.Controls) do
+			if type(control) ~= "table" or not CONTROL_TYPES[control.Type] then
+				warn("TabsBarGUI: Section contains an unsupported control type")
+				return nil
+			end
+			if control.Type ~= "Label" and control.Type ~= "Divider" then
+				hasAction = true
+				local hasCallback = type(control.Callback) == "function"
+				if control.Type == "Textbox" then
+					hasCallback = hasCallback or type(control.OnChanged) == "function"
+				end
+				if not hasCallback then
+					warn("TabsBarGUI: interactive controls require Callback or OnChanged")
+					return nil
+				end
+			end
+			if control.Id then
+				if controlIds[control.Id] or State.ControlRefs[control.Id] then
+					warn("TabsBarGUI: control IDs must be unique")
+					return nil
+				end
+				controlIds[control.Id] = true
+			end
+		end
+	end
+	if not hasAction then
+		warn("TabsBarGUI: every Tab requires at least one interactive control")
+		return nil
 	end
 
 	TabsById[id] = tab
@@ -536,7 +482,6 @@ function Tabs.AddTab(groupId, def)
 		Utils.TweenObj(tab.RowRefs.Root, { Position = UDim2.new(0, SidebarRowX(), 0, y) }, 0.25)
 	end
 
-	Tabs.UpdateSummaryCounts()
 	return id
 end
 
@@ -587,9 +532,30 @@ function Tabs.RemoveTab(tabId)
 		end
 	end
 	TabsById[tabId] = nil
+	for railId, refs in pairs(RailById) do
+		if refs.TabId == tabId then
+			refs.Root:Destroy()
+			RailById[railId] = nil
+			for index, registeredId in ipairs(State.RailOrder) do
+				if registeredId == railId then
+					table.remove(State.RailOrder, index)
+					break
+				end
+			end
+			for index, def in ipairs(State.RailDefinitions) do
+				if def.Id == railId then
+					table.remove(State.RailDefinitions, index)
+					break
+				end
+			end
+			if State.SelectedRailId == railId then
+				State.SelectedRailId = nil
+			end
+		end
+	end
+	LayoutRail(false)
 
 	Tabs.LayoutSidebar(true)
-	Tabs.UpdateSummaryCounts()
 
 	if wasActive then
 		local replacement = nil
@@ -609,7 +575,7 @@ function Tabs.RemoveTab(tabId)
 			State.ActiveTabId = nil
 			UI.Breadcrumb2.Text = "—"
 			UI.Title.Text = "No tabs"
-			UI.Subtitle.Text = "Add a tab to get started."
+			UI.Subtitle.Text = "This group is empty."
 		end
 	end
 end
@@ -623,9 +589,7 @@ function Tabs.RenameTab(tabId, newName)
 	if tab.RowRefs then
 		tab.RowRefs.Name.Text = newName
 	end
-	if not tab.Def.Title then
-		tab.PageTitle = newName
-	end
+	tab.PageTitle = newName
 	if State.ActiveTabId == tabId then
 		UI.Breadcrumb2.Text = tab.PageTitle or newName
 		UI.Title.Text = tab.PageTitle or newName
@@ -640,7 +604,6 @@ function Tabs.SetTabCount(tabId, count)
 	tab.Count = count
 	tab.RowRefs.Count.Text = count ~= nil and tostring(count) or ""
 	tab.RowRefs.Count.Visible = count ~= nil and Settings.CountsVisible and not State.CompactEffective
-	Tabs.UpdateSummaryCounts()
 end
 
 function Tabs.MoveTab(tabId, newIndex)
@@ -663,31 +626,6 @@ function Tabs.MoveTab(tabId, newIndex)
 	table.remove(group.TabIds, currentIndex)
 	table.insert(group.TabIds, newIndex, tabId)
 	Tabs.LayoutSidebar(true)
-end
-
-function Tabs.AddColumn(tabId, colDef)
-	local tab = TabsById[tabId]
-	if not tab or not tab.PageRefs or tab.PageRefs.Type ~= "kanban" then
-		return
-	end
-	colDef.Cards = colDef.Cards or {}
-	table.insert(tab.ColumnsData, colDef)
-	local refs = Pages.BuildColumn(tab.PageRefs.List, tab, colDef, #tab.ColumnsData)
-	tab.ColumnRefs[#tab.ColumnRefs + 1] = refs
-end
-
-function Tabs.AddCard(tabId, columnIndex, cardDef)
-	local tab = TabsById[tabId]
-	if not tab then
-		return
-	end
-	local refs = tab.ColumnRefs[columnIndex]
-	if not refs then
-		return
-	end
-	table.insert(refs.Def.Cards, cardDef)
-	Pages.BuildCard(refs.List, cardDef, tab, columnIndex)
-	refs.CountLabel.Text = tostring(#refs.Def.Cards)
 end
 
 local function SetHeaderForTab(tab, instant)
@@ -722,12 +660,56 @@ local function SetHeaderForTab(tab, instant)
 	end)
 end
 
+local function RefreshRailStyles(instant)
+	for id, refs in pairs(RailById) do
+		local selected = State.SelectedRailId == id
+		if instant then
+			if selected then
+				refs.Root.BackgroundColor3 = PALETTE.Selected
+				refs.Root.BackgroundTransparency = 0
+				refs.Icon.ImageColor3 = PALETTE.PrimaryText
+			else
+				refs.Root.BackgroundTransparency = 1
+				refs.Icon.ImageColor3 = PALETTE.SecondaryText
+			end
+		else
+			if selected then
+				Utils.TweenObj(refs.Root, { BackgroundColor3 = PALETTE.Selected, BackgroundTransparency = 0 }, 0.18)
+				Utils.TweenObj(refs.Icon, { ImageColor3 = PALETTE.PrimaryText }, 0.18)
+			else
+				Utils.TweenObj(refs.Root, { BackgroundTransparency = 1 }, 0.18)
+				Utils.TweenObj(refs.Icon, { ImageColor3 = PALETTE.SecondaryText }, 0.18)
+			end
+		end
+	end
+end
+
 function Tabs.SelectTab(tabId, instant)
 	local tab = TabsById[tabId]
 	if not tab then
 		return
 	end
 	State.ActiveTabId = tabId
+	State.SelectedRailId = nil
+	if tab.Filtered then
+		Tabs.SetTabFilter("")
+	end
+	local group = GroupById[tab.GroupId]
+	if group and group.Collapsed then
+		group.Collapsed = false
+		if group.HeaderRefs then
+			Utils.TweenObj(group.HeaderRefs.Chevron, { Rotation = 0 }, 0.18)
+		end
+		Tabs.LayoutSidebar(true)
+	end
+
+	for railId, refs in pairs(RailById) do
+		if refs.TabId == tabId then
+			State.SelectedRailId = railId
+			break
+		end
+	end
+	RefreshRailStyles(instant)
 
 	for id, t in pairs(TabsById) do
 		if t.RowRefs then
@@ -753,35 +735,15 @@ function Tabs.SelectTab(tabId, instant)
 end
 
 function Tabs.SelectRailItem(railId, instant)
-	if not RailById[railId] then
+	local refs = RailById[railId]
+	if not refs then
 		return
 	end
 	State.SelectedRailId = railId
-
-	for id, refs in pairs(RailById) do
-		local selected = id == railId
-		if instant then
-			if selected then
-				refs.Root.BackgroundColor3 = PALETTE.Selected
-				refs.Root.BackgroundTransparency = 0
-				refs.Icon.ImageColor3 = PALETTE.PrimaryText
-			else
-				refs.Root.BackgroundTransparency = 1
-				refs.Icon.ImageColor3 = PALETTE.SecondaryText
-			end
-		else
-			if selected then
-				Utils.TweenObj(refs.Root, { BackgroundColor3 = PALETTE.Selected, BackgroundTransparency = 0 }, 0.18)
-				Utils.TweenObj(refs.Icon, { ImageColor3 = PALETTE.PrimaryText }, 0.18)
-			else
-				Utils.TweenObj(refs.Root, { BackgroundTransparency = 1 }, 0.18)
-				Utils.TweenObj(refs.Icon, { ImageColor3 = PALETTE.SecondaryText }, 0.18)
-			end
-		end
-	end
-
-	if railId == "clipboard" then
-		Tabs.SetRailBadge("clipboard", nil)
+	RefreshRailStyles(instant)
+	Tabs.SetRailBadge(railId, nil)
+	if refs.TabId and State.ActiveTabId ~= refs.TabId then
+		Tabs.SelectTab(refs.TabId, instant)
 	end
 end
 
@@ -798,15 +760,36 @@ function Tabs.SetRailBadge(railId, text)
 	end
 end
 
-function Tabs.BuildRailItems()
-	State.RailOrder = {}
-	for _, itemDef in ipairs(RAIL_ITEMS) do
-		if not itemDef.Bottom then
+function Tabs.AddRailItem(def)
+	if type(def) ~= "table" or not def.Id or not def.Icon or not def.TabId or not TabsById[def.TabId] then
+		return false
+	end
+	if RailById[def.Id] then
+		return false
+	end
+	State.RailDefinitions = State.RailDefinitions or {}
+	for _, registered in ipairs(State.RailDefinitions) do
+		if registered.Id == def.Id then
+			return false
+		end
+	end
+	table.insert(State.RailDefinitions, def)
+	if State.Built then
+		Tabs.BuildRailItems({ def })
+	end
+	return true
+end
+
+function Tabs.BuildRailItems(items)
+	items = items or {}
+	for _, itemDef in ipairs(items) do
+		if not itemDef.Bottom and not table.find(State.RailOrder, itemDef.Id) then
 			table.insert(State.RailOrder, itemDef.Id)
 		end
 	end
 
-	for _, itemDef in ipairs(RAIL_ITEMS) do
+	for _, itemDef in ipairs(items) do
+		if not RailById[itemDef.Id] then
 		local button = Utils.CreateButton(UI.Rail, {
 			Size = UDim2.new(0, 44, 0, 44),
 			Transparency = 1,
@@ -849,7 +832,7 @@ function Tabs.BuildRailItems()
 			button.Position = UDim2.new(0.5, 0, 1, -16)
 		end
 
-		RailById[itemDef.Id] = { Root = button, Icon = icon, Badge = badge, BadgeLabel = badgeLabel }
+		RailById[itemDef.Id] = { Root = button, Icon = icon, Badge = badge, BadgeLabel = badgeLabel, TabId = itemDef.TabId }
 
 		local railId = itemDef.Id
 		local isBottom = itemDef.Bottom and true or false
@@ -881,6 +864,7 @@ function Tabs.BuildRailItems()
 					CurrentY = button.Position.Y.Offset,
 				}
 			end)
+		end
 		end
 	end
 
@@ -951,9 +935,6 @@ local function FinishDrag(tab, draggedCenterY)
 					end
 				end
 				y = y + (visibleCount * (SIZES.RowHeight + SIZES.RowGap))
-				if g.AddRefs then
-					y = y + SIZES.RowHeight + SIZES.RowGap
-				end
 			end
 		end
 	end

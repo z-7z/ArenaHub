@@ -98,29 +98,19 @@ function Window.BuildInterface()
 	railDivider.ZIndex = 2
 	railDivider.Parent = root
 
-	local logo = Utils.CreateButton(rail, {
-		Size = UDim2.new(0, 38, 0, 38),
-		Position = UDim2.new(0, (SIZES.RailWidth - 38) / 2, 0, 14),
-		Bg = PALETTE.White,
-		Corner = 11,
-		ZIndex = 2,
-	})
+	local logo = Instance.new("Frame")
+	logo.Name = "Logo"
+	logo.Size = UDim2.new(0, 38, 0, 38)
+	logo.Position = UDim2.new(0, (SIZES.RailWidth - 38) / 2, 0, 14)
+	logo.BackgroundColor3 = PALETTE.White
+	logo.BorderSizePixel = 0
+	logo.ZIndex = 2
+	Utils.AddCorner(logo, 11)
+	logo.Parent = rail
 	Icons.Make(logo, "settings", 24, Utils.Hex("#151515"), UDim2.new(0.5, 0, 0.5, 0), Vector2.new(0.5, 0.5), 3)
-	logo.MouseEnter:Connect(function()
-		Utils.TweenObj(logo, { BackgroundColor3 = PALETTE.LogoHover }, 0.15)
-	end)
-	logo.MouseLeave:Connect(function()
-		Utils.TweenObj(logo, { BackgroundColor3 = PALETTE.White }, 0.15)
-	end)
-	logo.Activated:Connect(function()
-		Utils.TweenObj(logo, { BackgroundColor3 = Utils.Hex("#DADADA") }, 0.08)
-		task.delay(0.1, function()
-			Utils.TweenObj(logo, { BackgroundColor3 = PALETTE.White }, 0.15)
-		end)
-	end)
 	UI.Logo = logo
 
-	Tabs.BuildRailItems()
+	Tabs.BuildRailItems(State.RailDefinitions)
 
 	local sidebar = Instance.new("Frame")
 	sidebar.Name = "Sidebar"

@@ -1,137 +1,146 @@
-# TabsBarGUI — مكتبة واجهات Roblox كاملة (Luau)
+# TabsBarGUI
 
-مكتبة GUI احترافية بلغة **Luau فقط** و **Instance API فقط**، مقسّمة إلى ملفات منظمة، بدون أي صور خارجية من جهازك — الأيقونات **صور حقيقية** (Lucide Sprite Sheets مدمجة في المكتبة). كل التبويبات والودجتس حقيقية وتعمل: إضافة، حذف، سحب وإعادة ترتيب، تنقّل، طيّ وتوسيع مجموعات، وودجتس مربوطة بوظائف فعلية.
+مكتبة واجهة Roblox مكتوبة بـ **Luau** وتستخدم Roblox `Instance` API. المكتبة لا تنشئ أي تبويب أو مجموعة تجريبية تلقائياً: أنت تنشئ النافذة، ثم المجموعات، ثم كل Tab مع Sections وعناصر تحكم حقيقية عبر الـ API.
 
-## هيكل المشروع
+## الملفات
 
 ```
-Main.lua                  ← نقطة دخول المكتبة (ModuleScript)
-Example.lua               ← سكربت كامل جاهز يبني واجهة حقيقية عبر الـ API
+Main.lua
+Example.lua
+Loader.lua
+TabsBarGUI.lua
 Modules/
-├── Theme.luau            ← الألوان والأبعاد والإعدادات
-├── State.luau            ← حالة المكتبة المشتركة
-├── Utils.luau            ← أدوات البناء والأنيميشن (Tween آمن ضد التعارض)
-├── Icons.luau            ← نظام الأيقونات (صور Lucide + تسجيل أيقوناتك)
-├── Widgets.luau          ← Toggle / Slider / Dropdown / Button / Textbox / ColorPicker / Keybind ...
-├── Pages.luau            ← صفحات المحتوى (Kanban بطاقات + Sections ودجتس)
-├── Tabs.luau             ← التبويبات والمجموعات والسحب والتنقل والـ Rail
-└── Window.luau           ← النافذة الرئيسية والتجاوب مع الشاشات
+├── Theme.luau
+├── State.luau
+├── Utils.luau
+├── Icons.luau
+├── Widgets.luau
+├── Pages.luau
+├── Tabs.luau
+└── Window.luau
+tools/build.py
 ```
 
-## طريقة التركيب في Roblox Studio
+`TabsBarGUI.lua` هو ملف المكتبة المجمّع تلقائياً من `Main.lua` وملفات `Modules/`. `Example.lua` ينشئ المحتوى بالكامل باستخدام API المكتبة، ولا توجد Tabs جاهزة مضمنة في المكتبة. لا يوجد زر `+ Create Tab`؛ إنشاء Tab يتطلب تعريف Sections ومحتواها.
 
-1. في `ReplicatedStorage` أنشئ **Folder** باسم `TabsBarGUI`.
-2. داخله أنشئ **ModuleScript** باسم `Main` والصق فيه محتوى `Main.lua`.
-3. داخله أيضاً أنشئ **Folder** باسم `Modules`، وداخلها ModuleScript لكل ملف في `Modules/` بنفس الاسم، والصق محتواه.
-4. في `StarterPlayer` ← `StarterPlayerScripts` أنشئ **LocalScript** باسم `Example` والصق فيه `Example.lua`.
-5. اضغط **Play**.
+## التشغيل عبر الرابط
 
-المكتبة نفسها **لا تحتوي أي تبويبات جاهزة** — كل التبويبات تُبنى عبر الـ API كما في `Example.lua`، وهو سكربت كامل يمكنك نسخه وتعديله كبداية لأي سكربت حقيقي.
-
-## التشغيل برابط واحد (Executor مثل Delta)
-
-الصق سطر `Loader.lua` في الـ Executor وسيحمّل Example والمكتبة من GitHub تلقائياً:
+في Executor:
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/Example.lua"))()
 ```
 
-أو حمّل المكتبة فقط داخل سكربتك:
+لتحميل المكتبة دون المثال:
 
 ```lua
 local Main = loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/TabsBarGUI.lua"))()
 Main.Create()
 ```
 
-ملف `TabsBarGUI.lua` نسخة مجمّعة تلقائياً من `Main.lua` وكل ملفات `Modules/` — بعد أي تعديل على المصادر أعد بناءه بـ `python3 tools/build.py`. و `Example.lua` نفسه يعمل في الوضعين: إن وجد مجلد `TabsBarGUI` في ReplicatedStorage استخدمه، وإلا حمّل المكتبة من الرابط.
+داخل Roblox Studio، ضع المكتبة كـ ModuleScripts داخل `ReplicatedStorage/TabsBarGUI`، ثم شغّل `Example.lua` من `LocalScript`. يعمل Example في Studio إذا وجد المجلد، وإلا يستخدم رابط الملف المجمّع.
 
-## الأيقونات (صور حقيقية)
+بعد تعديل ملفات المكتبة، أنشئ النسخة المجمّعة بالأمر:
 
-- كل أيقونات الواجهة صور `ImageLabel` من Sprite Sheets لأيقونات **Lucide** (نفس أسلوب الصورة المرجعية: خطوط رفيعة)، مدمجة في `Modules/Icons.luau` كخريطة اسم ← Asset ID + Offset.
-- في تعريف أي Tab مرّر اسم أيقونة: `Icon = "heart-pulse"`، أو رقم Asset مباشرة: `Icon = 16898613509`، أو رابط كامل: `Icon = "rbxassetid://..."`.
-- أيقوناتك الخاصة: ارفع صورتك كـ Decal في Roblox ثم `Main.Icons.Register("my-icon", ASSET_ID)` واستخدمها بنفس الطريقة.
-- الأيقونات قابلة للتلوين (`ImageColor3`) فتتغير مع الثيم والحالة تلقائياً.
+```bash
+python3 tools/build.py
+```
 
-## ما يعمل فعلياً
+## API: Tab → Sections → Controls
 
-- **كل التبويبات تتحرك**: اسحب أي تبويب لإعادة ترتيبه داخل مجموعته (الصفوف تتحرك بسلاسة)، وأيقونات الـ Rail أيضاً قابلة للسحب وإعادة الترتيب.
-- **التنقل والطي/التوسيع**: النقر على تبويب يبدّل صفحته بحركة انزلاق وتلاشي عنوان، والمجموعات تُطوى وتُوسّع بسلاسة بدون أي تداخل بين الصفوف.
-- **إضافة وحذف**: صفوف `+ Add ...` تضيف تبويبات حقيقية، وزر الحذف (يظهر عند المرور) يحذف مع تحديث العدّادات.
-- **ودجتس حقيقية**: Toggle، Slider (سحب فعلي)، Dropdown (قائمة منبثقة)، Buttons بثلاثة ستايلات، Textbox (Enter + تحديث لحظي)، ColorPicker، Keybind (التقاط أي زر)، Label، Divider — وكلها في Example مربوطة بتأثيرات حقيقية (ثيم اللون، عرض الـ Sidebar، مقياس الواجهة، إخفاء الواجهة بزر، بحث يفلتر التبويبات...).
-- **بطاقات تفاعلية**: الضغط على بطاقة يعبّي تقدمها، والضغط على المكتملة ينقلها للعمود التالي.
-- **بدون تعارض عند التصغير**: أنيميشنات آمنة (كل Tween يلغي المتعارض)، وSidebar يتحول تلقائياً لوضع Compact على الشاشات الضيقة.
-
-## الـ API
+كل Tab يحتاج Section واحداً على الأقل وفيه Controls؛ `AddTab` يرفض التبويب الفارغ. مثال كامل قابل للتشغيل:
 
 ```lua
-local Main = require(game:GetService("ReplicatedStorage"):WaitForChild("TabsBarGUI"):WaitForChild("Main"))
-
+local Main = loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/TabsBarGUI.lua"))()
 Main.Create()
 
-local groupId = Main.AddGroup("Status")
-local tabId = Main.AddTab(groupId, {
-    Name = "Open", Icon = "circle-dot", Count = 31,
-    Title = "Open", Subtitle = "Cases in progress",
-    CodePrefix = "OPEN",
-})
-
-
-Main.AddTab(groupId, {
-    Name = "Board", Icon = "layout-grid",
-    Columns = { { Title = "Queue", Cards = {
-        { Name = "Sara Lindqvist", Code = "SURG-21", Progress = 2, Time = "04:10" } } } },
-})
-Main.AddCard(tabId, 1, { Name = "Mia Rossi", Code = "SURG-30", Progress = 3, Time = "02:44" })
-Main.AddColumn(tabId, { Title = "Done", Cards = {} })
-
-
-Main.AddTab(groupId, {
-    Name = "Settings", Icon = "settings",
+local group = Main.AddGroup("Tools", "tools")
+local tab = Main.AddTab(group, {
+    Id = "settings",
+    Name = "Settings",
+    Icon = "settings",
+    Title = "Settings",
+    Subtitle = "Live options",
     Sections = {
-        { Title = "General", Subtitle = "Main options", Controls = {
-            { Type = "Toggle", Id = "god", Text = "God mode", Default = false,
-              Callback = function(v) print(v) end },
-            { Type = "Slider", Id = "speed", Text = "Walk speed", Min = 16, Max = 100, Value = 16, Suffix = "",
-              Callback = function(v) print(v) end },
-            { Type = "Dropdown", Id = "mode", Text = "Mode", Options = { "A", "B" }, Value = "A",
-              Callback = function(v) print(v) end },
-            { Type = "Button", Text = "Apply", Style = "Primary", Callback = function() print("clicked") end },
-            { Type = "Textbox", Id = "name", Text = "Name", Icon = "search", Placeholder = "Type + Enter",
-              Callback = function(text) print(text) end },
-            { Type = "ColorPicker", Id = "col", Text = "Color", Value = Color3.fromRGB(255, 181, 46),
-              Callback = function(c) print(c) end },
-            { Type = "Keybind", Id = "key", Text = "Bind", Key = Enum.KeyCode.G,
-              Callback = function(k) print(k.Name) end },
-            { Type = "Label", Text = "Some hint text" },
-            { Type = "Divider" },
-        }},
+        {
+            Title = "Player options",
+            Controls = {
+                {
+                    Type = "Toggle",
+                    Id = "enabled",
+                    Text = "Enabled",
+                    Default = false,
+                    Callback = function(value)
+                        print("Enabled:", value)
+                    end,
+                },
+                {
+                    Type = "Slider",
+                    Id = "speed",
+                    Text = "Speed",
+                    Min = 1,
+                    Max = 10,
+                    Value = 5,
+                    Callback = function(value)
+                        print("Speed:", value)
+                    end,
+                },
+                {
+                    Type = "Dropdown",
+                    Id = "mode",
+                    Text = "Mode",
+                    Options = { "Safe", "Fast" },
+                    Value = "Safe",
+                    Callback = function(value)
+                        print("Mode:", value)
+                    end,
+                },
+                {
+                    Type = "Button",
+                    Text = "Apply",
+                    Style = "Primary",
+                    Callback = function()
+                        print("Applied")
+                    end,
+                },
+            },
+        },
     },
 })
 
-Main.SelectTab(tabId)
-Main.RenameTab(tabId, "Open cases")
-Main.SetTabCount(tabId, 12)
-Main.MoveTab(tabId, 2)
-Main.RemoveTab(tabId)
-
-Main.SetControl("speed", 50, true)
-Main.GetControl("god"):Set(true)
-Main.SetAccent("#4DA3FF")
-Main.SetCornerRadius("card", 16)
-Main.SetSidebarWidth(260)
-Main.SetCompact(true)
-Main.SetTabFilter("sur")
-Main.ToggleInterface()
-Main.ResetSettings()
-Main.SelectRailItem("clipboard", true)
-Main.SetRailBadge("clipboard", "3")
-Main.Settings.ToggleKey = Enum.KeyCode.G
-Main.Icons.Register("logo", 123456789)
-Main.Destroy()
+Main.AddRailItem({ Id = "settings-shortcut", TabId = tab, Icon = "settings" })
+Main.SelectTab(tab)
 ```
 
-## التخصيص
+الأنواع المدعومة: `Toggle`, `Slider`, `Dropdown`, `Button`, `Textbox`, `ColorPicker`, `Keybind`, `Label`, `Divider`. ضع عناصر التحكم داخل `Section.Controls`، واربط كل عنصر بوظيفته من خلال `Callback` أو `OnChanged`.
 
-- **الألوان والأبعاد والإعدادات**: `Modules/Theme.luau`.
-- **الأيقونات**: `Modules/Icons.luau` — أضف أو غيّر أي Asset ID + Offset.
-- **التجربة الكاملة**: عدّل `Example.lua` — هو نقطة البداية لأي سكربت حقيقي.
+## وظائف المكتبة
+
+- تبديل صفحات Tabs الحقيقية التي تحتوي Sections، مع مجموعات قابلة للطي والفتح.
+- سحب Tabs لإعادة ترتيبها ضمن المجموعة، وسحب أيقونات الـ Rail لإعادة ترتيبها.
+- حذف وإعادة تسمية التبويبات وتغيير العدد المعروض، والبحث في التبويبات.
+- إضافة أيقونات Rail من API وربط كل أيقونة بتبويب عبر `TabId`؛ النقر يفتح نفس التبويب.
+- عناصر تحكم عملية، ثيم قابل للتعديل، عرض جانبي متجاوب، وتحكم فعلي بمقياس الواجهة.
+- أيقونات Lucide مضمّنة كـ Roblox asset IDs داخل `Modules/Icons.luau`.
+
+## الوظائف الأساسية
+
+```lua
+Main.AddGroup(name, optionalId)
+Main.AddTab(groupId, definition)
+Main.RemoveTab(tabId)
+Main.RenameTab(tabId, name)
+Main.SetTabCount(tabId, count)
+Main.MoveTab(tabId, index)
+Main.SelectTab(tabId)
+Main.AddRailItem({ Id = "shortcut", TabId = tabId, Icon = "home" })
+Main.SetControl(controlId, value, fireCallback)
+Main.GetControl(controlId)
+Main.SetAccent(colorOrHex)
+Main.SetCompact(enabled)
+Main.SetSidebarWidth(pixels)
+Main.SetScale(scale)
+Main.SetCountsVisible(enabled)
+Main.SetTabFilter(text)
+Main.Destroy()
+```

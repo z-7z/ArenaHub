@@ -27,12 +27,6 @@ function Utils.Shade(color, amount)
 	return Color3.new(color.R * f, color.G * f, color.B * f)
 end
 
-function Utils.FormatTime(totalSeconds)
-	local minutes = math.floor(totalSeconds / 60)
-	local seconds = totalSeconds % 60
-	return string.format("%02d:%02d", minutes, seconds)
-end
-
 function Utils.NextId(prefix)
 	State.IdCounter = State.IdCounter + 1
 	return prefix .. "-" .. State.IdCounter
