@@ -1,71 +1,172 @@
-# LUNOR HUB
+# TabsBarGUI
 
-Lunor Hub is a public client-side library workspace for organizing editable Luau files, nested folders, and independent projects. It supports a server-backed Roblox Studio mode and a client-only bundle for Delta Executor. The client UI follows the supplied reference: a charcoal rounded window, fixed left rail, subtle borders, monochrome Roblox image-atlas icons, and content cards. It starts with an empty workspace—no sample projects or files are injected.
+مكتبة واجهات Roblox بلغة Luau. المكتبة **لا تنشئ أي مجموعة أو Tab أو Section أو عنصر تحكم جاهز**. هي واجهة ومحرك فقط؛ أنت تبني محتوى سكربتك باستخدام API بهذا الترتيب:
 
-## Project map
+`Main.Create()` → `Main.AddGroup()` → `Main.AddTab()` → `Main.AddSection()` → `Main.AddControl()`
 
-```text
-src/
-├── ReplicatedStorage/LunorHub/
-│   ├── Core/                 -- client bootstrap, network bridge, router
-│   ├── Pages/                -- Dashboard, Library, Editor, Projects, Templates, Analytics, Integrations, Settings
-│   ├── UI/                   -- cards, dialogs, sidebar, premium card
-│   ├── Systems/              -- shared local/runtime file, project, and import/export operations
-│   ├── Icons.luau            -- Roblox image-atlas URLs and icon cropping
-│   ├── Model.luau            -- workspace tree queries and counts
-│   ├── SyntaxHighlighter.luau
-│   ├── Templates.luau        -- six editable starter-file templates
-│   └── Theme.luau
-├── ServerScriptService/
-│   ├── LunorHubServer.server.lua
-│   └── Systems/              -- DataStore, file/project managers, import/export
-└── StarterPlayer/StarterPlayerScripts/LunorHub.client.lua
-```
+## التشغيل عبر الرابط
 
-`default.project.json` is the Rojo project mapping. UI and application logic are split into ModuleScripts; the client entry point is only a bootstrap. In Studio, project operations and persistence are server-owned. The executor build is generated from the same separated source modules; the generated single file is only a packaging format for runtimes that cannot install a ModuleScript tree.
-
-## Run in Roblox Studio
-
-1. Install [Rojo](https://rojo.space/) and open this repository as a Rojo project.
-2. Build with `rojo build default.project.json -o LunorHub.rbxlx`, or serve and sync it to a Studio session.
-3. Publish the experience before expecting live DataStore persistence. For Studio testing, enable **Game Settings → Security → Enable Studio Access to API Services**.
-4. Start a play session. The server creates the `LunorHubNetwork` remotes; the client builds the GUI and loads the current player's workspace.
-
-The build needs a Roblox Studio session for visual and interaction testing. This repository's code was syntax-checked in the sandbox; it has not been run by the Roblox engine here.
-
-## Client-only bundle
-
-For a client-only runtime, generate `LunorHub.delta.lua` from the modular sources:
-
-```bash
-python3 tools/build_delta.py
-```
-
-After `Example.lua` and `LunorHub.delta.lua` are published on the repository's `main` branch, paste this into Delta's run box:
+لتحميل المكتبة مع نافذة فارغة وإرجاع `Main` لتبني عليها محتواك:
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/Example.lua"))()
+local Main = loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/Loader.lua"))()
 ```
 
-`Example.lua` fetches the generated bundle and starts it. Until those files are published on `main`, this URL cannot load this workspace's latest changes. The source remains split across ModuleScripts; the generated file embeds them because a client executor cannot install the Rojo tree or run ServerScriptService scripts. This mode does **not** use a server and does **not** execute scripts saved in the library. It uses the runtime's `readfile`/`writefile` APIs when available; otherwise it falls back to session memory. Only run code from a repository and branch you trust.
+أو حمّل المكتبة مباشرة ثم أنشئ النافذة:
 
-## Storage and import/export limits
+```lua
+local Main = loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/TabsBarGUI.lua"))()
+Main.Create()
+```
 
-Roblox Luau experiences do not have general-purpose access to a player's local filesystem. Studio mode stores a versioned project tree in the server-side `DataStoreService` under a per-user key. DataStore access can fail in unpublished experiences, when Studio API access is disabled, or during service outages; in those cases the app reports **session-only** storage rather than claiming that data is durable. Data is saved after edits with a server-side debounce and can also be saved explicitly. The workspace key is capped below Roblox's 4 MB per-key limit; an individual file is limited to 180 KB and a project to 1,000 nodes.
+`Loader.lua` و`Example.lua` يفتحان النافذة فقط؛ بلا تابات تجريبية ولا Sections مفروضة. `Loader.lua` يعيد كائن `Main` لتكمل استدعاءات API في نفس سكربتك. أضف محتوى سكربتك بعد `Main.Create()`.
 
-The client-only bundle is a separate compatibility path: when the executor exposes local file functions, it stores one JSON workspace at `LunorHub/workspace.json`. Those functions are not part of Roblox's standard Luau API, so that mode falls back to session memory if they are missing or fail.
+في Roblox Studio يمكن وضع الملفات كـ ModuleScripts داخل `ReplicatedStorage/TabsBarGUI` وتشغيل `Example.lua` كـ LocalScript. عند عدم العثور على المجلد، Example يحمل الملف المجمّع من الرابط. بعد تعديل ملفات المكتبة أعد بناء الملف المجمّع بالأمر `python3 tools/build.py`.
 
-Import and export use Lunor Hub's validated JSON format. Exported JSON is shown in a selectable text box for manual copying; import accepts that same format and assigns fresh IDs in the active runtime. This is intentional: Roblox runtime code cannot browse local files or silently write downloaded files. Use Roblox-published `rbxassetid://` image assets for UI art; arbitrary external image URLs are not directly loadable by a Roblox experience unless first uploaded/authorized as Roblox assets.
+## بناء واجهة سكربتك بالـ API
 
-## Included functionality
+هذا مثال متكامل: كل Tab وSection وControl أدناه ينشأ من سكربتك، ولا يوجد محتوى افتراضي مخفي داخل المكتبة.
 
-- Dashboard counts and recent activity computed from the loaded project data.
-- Multiple projects with create, rename, open, duplicate, delete, and JSON export/import.
-- Nested folders and files with create, rename, duplicate, delete, and in-project move operations.
-- Search by name or saved source text, alphabetical/recent sorting, and project scope selection.
-- Multiple editor tabs, Luau keyword/string/comment highlighting, line numbers, Tab indentation, literal find/replace, native clipboard shortcuts, dirty state, manual save, and debounced auto-save.
-- Six templates that create actual editable files.
-- Analytics derived from real file names and timestamps.
-- A premium card whose button explicitly explains that checkout is not implemented; it never claims a payment or entitlement exists.
+```lua
+local Main = loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/TabsBarGUI.lua"))()
+Main.Create()
 
-Client-side editor display preferences are session-only. No external services or payment providers are configured.
+local groupId = Main.AddGroup("Combat", "combat")
+
+local aimTabId = Main.AddTab(groupId, {
+    Id = "aim-tab",
+    Name = "Aim",
+    Icon = "crosshair",
+    Title = "Aim settings",
+    Subtitle = "Configure your own feature callbacks",
+})
+
+local targetSectionId = Main.AddSection(aimTabId, {
+    Id = "target-section",
+    Title = "Target options",
+    Subtitle = "This section is created by your script",
+})
+
+Main.AddControl(aimTabId, targetSectionId, {
+    Type = "Toggle",
+    Id = "aim-enabled",
+    Text = "Enable feature",
+    Default = false,
+    Callback = function(enabled)
+        print("Feature enabled:", enabled)
+    end,
+})
+
+Main.AddControl(aimTabId, targetSectionId, {
+    Type = "Slider",
+    Id = "aim-range",
+    Text = "Range",
+    Min = 1,
+    Max = 100,
+    Value = 25,
+    Increment = 1,
+    Callback = function(value)
+        print("Range:", value)
+    end,
+})
+
+local displaySectionId = Main.AddSection(aimTabId, {
+    Id = "display-section",
+    Title = "Display",
+    Controls = {
+        {
+            Type = "Dropdown",
+            Id = "display-mode",
+            Text = "Mode",
+            Options = { "Simple", "Detailed" },
+            Value = "Simple",
+            Callback = function(value)
+                print("Mode:", value)
+            end,
+        },
+        {
+            Type = "Button",
+            Id = "apply-settings",
+            Text = "Apply settings",
+            Style = "Primary",
+            Callback = function()
+                print("Settings applied")
+            end,
+        },
+    },
+})
+
+Main.AddRailItem({ Id = "aim-shortcut", TabId = aimTabId, Icon = "crosshair" })
+Main.SelectTab(aimTabId)
+```
+
+`AddTab` لا يتطلب `Sections` داخل التعريف؛ أنشئ Sections منفصلة بـ `AddSection`، ثم أضف عناصرها بـ `AddControl`. أو مرّر `Sections = { { Title = ..., Controls = {...} } }` داخل تعريف Tab إذا تفضّل إنشاء المحتوى دفعة واحدة. لا ينشئ النظام Section فارغاً من تلقاء نفسه.
+
+أول Tab ينشأ يصبح محدداً تلقائياً. يمكنك إنشاء المجموعات والتابات والـ Sections والـ Controls بعد `Main.Create()` مباشرة.
+
+## أنواع عناصر التحكم
+
+الأنواع المدعومة: `Toggle`, `Slider`, `Dropdown`, `Button`, `Textbox`, `ColorPicker`, `Keybind`, `Label`, `Divider`.
+
+كل عنصر تفاعلي يقبل `Callback`. الـ `Textbox` يقبل `Callback` عند الإرسال أو `OnChanged` للتحديث أثناء الكتابة. `Label` و`Divider` عناصر عرض ولا تحتاج Callback. ضع كل عناصر التاب داخل Section من سكربتك.
+
+## API
+
+```lua
+Main.Create()
+Main.AddGroup(name, optionalId)
+Main.AddTab(groupId, definition)
+Main.AddSection(tabId, definition)
+Main.AddControl(tabId, sectionId, controlDefinition)
+Main.RemoveControl(tabId, sectionId, controlId)
+Main.RemoveSection(tabId, sectionId)
+Main.RemoveTab(tabId)
+Main.RenameTab(tabId, name)
+Main.SetTabCount(tabId, count)
+Main.MoveTab(tabId, index)
+Main.SelectTab(tabId)
+Main.AddRailItem({ Id = "shortcut", TabId = tabId, Icon = "home" })
+Main.SetControl(controlId, value, fireCallback)
+Main.GetControl(controlId)
+Main.SetAccent(colorOrHex)
+Main.SetCompact(enabled)
+Main.SetSidebarWidth(pixels)
+Main.SetScale(scale)
+Main.SetCountsVisible(enabled)
+Main.SetTabFilter(text)
+Main.ToggleInterface()
+Main.HideInterface()
+Main.ShowInterface()
+Main.SetInterfaceVisible(trueOrFalse)
+Main.Destroy()
+```
+
+`AddGroup`, `AddTab`, `AddSection` تعيد IDs تستخدمها مع بقية الدوال. `AddControl` يعيد مراجع عنصر التحكم، وعند وضع `Id` له يمكن تحديثه لاحقاً عبر `Main.SetControl` أو `Main.GetControl`. معرّفات Controls يجب أن تكون فريدة.
+
+## خصائص المكتبة
+
+- مجموعات قابلة للطي، تبويبات قابلة للسحب وإعادة الترتيب، حذف وإعادة تسمية وبحث.
+- API لإضافة عناصر Rail وربط كل عنصر بتبويب موجود.
+- Toggle وSlider وDropdown وButton وTextbox وColorPicker وKeybind وLabel وDivider بتصميم متناسق مع ألوان وتحديد التابات.
+- زر إخفاء في رأس النافذة، وزر عائم يظهر لإعادة فتحها، إضافة إلى `Main.HideInterface()`, `Main.ShowInterface()`, و`Main.ToggleInterface()`.
+- تخطيط لمس مخصص للجوال: تكبير النافذة، تكبير أهداف التاب، وترتيب الحقول عمودياً؛ السحب والـ Slider يقبلان Touch input.
+- تصميم متجاوب وثيم قابل للتعديل وأيقونات Roblox من Lucide sprite assets المضمّنة.
+
+## الملفات
+
+```
+Main.lua
+Example.lua
+Loader.lua
+TabsBarGUI.lua
+Modules/
+├── Theme.luau
+├── State.luau
+├── Utils.luau
+├── Icons.luau
+├── Widgets.luau
+├── Pages.luau
+├── Tabs.luau
+└── Window.luau
+tools/build.py
+```
