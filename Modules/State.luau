@@ -6,6 +6,7 @@ local State = {
 	PagesByTabId = {},
 	RailById = {},
 	RailOrder = {},
+	RailDefinitions = {},
 	ControlRefs = {},
 	AccentRegistry = {},
 	CornerRegistry = {},
@@ -20,7 +21,6 @@ local State = {
 	HeaderToken = 0,
 	CompactEffective = false,
 	IdCounter = 0,
-	NewTabCounter = 0,
 	Built = false,
 }
 

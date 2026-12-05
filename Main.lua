@@ -13,7 +13,6 @@ local Settings = Theme.Settings
 local function ResetSettings()
 	Settings.Animations = true
 	Settings.CountsVisible = true
-	Settings.CardHover = true
 	Settings.Compact = false
 	Settings.SidebarWidth = 230
 	Settings.ScaleOverride = nil
@@ -54,9 +53,6 @@ local Main = {
 		return State.ActiveTabId
 	end,
 
-	AddColumn = Tabs.AddColumn,
-	AddCard = Tabs.AddCard,
-
 	SetControl = Widgets.SetControlById,
 	GetControl = function(id)
 		return State.ControlRefs[id]
@@ -75,6 +71,18 @@ local Main = {
 		Settings.Compact = v and true or false
 		Tabs.RefreshResponsive()
 	end,
+
+	SetScale = function(value)
+		Settings.ScaleOverride = value
+		Tabs.RefreshResponsive()
+	end,
+
+	SetCountsVisible = function(value)
+		Settings.CountsVisible = value and true or false
+		Tabs.RefreshCountsVisibility()
+	end,
+
+	AddRailItem = Tabs.AddRailItem,
 
 	SetSidebarWidth = function(v)
 		Settings.SidebarWidth = v
