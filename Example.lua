@@ -1,13 +1,7 @@
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Main
-local libraryFolder = ReplicatedStorage:FindFirstChild("TabsBarGUI")
-
-if libraryFolder then
-	Main = require(libraryFolder:WaitForChild("Main"))
-else
-	Main = loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/TabsBarGUI.lua"))()
-end
-
-Main.Create()
-
-print("TabsBarGUI is ready. Build your groups, tabs, sections, and controls with the Main API.")
+-- Lunor Hub remote entry point for Delta Executor.
+-- Keep this loader and LunorHub.delta.lua available on the same trusted branch.
+local bundleUrl = "https://raw.githubusercontent.com/z-7z/ArenaHub/main/LunorHub.delta.lua"
+local source = game:HttpGet(bundleUrl)
+local chunk, compileError = loadstring(source)
+assert(chunk, "Lunor Hub bundle could not be compiled: " .. tostring(compileError))
+chunk()

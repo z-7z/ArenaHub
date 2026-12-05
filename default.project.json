@@ -1,0 +1,30 @@
+{
+  "name": "LunorHub",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "LunorHub": {
+        "$path": "src/ReplicatedStorage/LunorHub"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "LunorHubServer": {
+        "$path": "src/ServerScriptService/LunorHubServer.server.lua"
+      },
+      "Systems": {
+        "$path": "src/ServerScriptService/Systems"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "LunorHubClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/LunorHub.client.lua"
+        }
+      }
+    }
+  }
+}
