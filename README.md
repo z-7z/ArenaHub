@@ -149,6 +149,7 @@ Main.Destroy()
 - API لإضافة عناصر Rail وربط كل عنصر بتبويب موجود.
 - Toggle وSlider وDropdown وButton وTextbox وColorPicker وKeybind وLabel وDivider بتصميم متناسق مع ألوان وتحديد التابات.
 - زر إخفاء في رأس النافذة، وزر عائم يظهر لإعادة فتحها، إضافة إلى `Main.HideInterface()`, `Main.ShowInterface()`, و`Main.ToggleInterface()`.
+- تخطيط لمس مخصص للجوال: تكبير النافذة، تكبير أهداف التاب، وترتيب الحقول عمودياً؛ السحب والـ Slider يقبلان Touch input.
 - تصميم متجاوب وثيم قابل للتعديل وأيقونات Roblox من Lucide sprite assets المضمّنة.
 
 ## الملفات

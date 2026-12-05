@@ -100,6 +100,7 @@ function Window.BuildInterface()
 	shadow.ZIndex = 1
 	Utils.AddCorner(shadow, SIZES.CornerRoot)
 	shadow.Parent = container
+	UI.Shadow = shadow
 
 	local root = Instance.new("Frame")
 	root.Name = "Root"
@@ -194,7 +195,7 @@ function Window.BuildInterface()
 	mainPanel.Parent = root
 	UI.MainPanel = mainPanel
 
-	Utils.CreateLabel(mainPanel, {
+	UI.Breadcrumb1 = Utils.CreateLabel(mainPanel, {
 		Text = "Workspace",
 		Font = Enum.Font.Gotham,
 		TextSize = 13,
@@ -203,7 +204,7 @@ function Window.BuildInterface()
 		Position = UDim2.new(0, 20, 0, 2),
 		ZIndex = 2,
 	})
-	Utils.CreateLabel(mainPanel, {
+	UI.BreadcrumbSlash = Utils.CreateLabel(mainPanel, {
 		Text = "/",
 		Font = Enum.Font.Gotham,
 		TextSize = 13,
@@ -283,10 +284,7 @@ function Window.BuildInterface()
 	content.Parent = mainPanel
 	UI.Content = content
 
-	UserInputService.InputChanged:Connect(function(input, gameProcessed)
-		if gameProcessed then
-			return
-		end
+	UserInputService.InputChanged:Connect(function(input)
 		if input.UserInputType ~= Enum.UserInputType.MouseMovement
 			and input.UserInputType ~= Enum.UserInputType.Touch then
 			return

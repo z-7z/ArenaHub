@@ -1,4 +1,5 @@
 local UserInputService = game:GetService("UserInputService")
+local TouchLayout = UserInputService.TouchEnabled
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local State = require(script.Parent:WaitForChild("State"))
@@ -29,7 +30,10 @@ function Widgets.ControlHeight(def)
 		return def.Desc and 56 or 46
 	end
 	if def.Type == "Slider" then
-		return 64
+		return TouchLayout and 72 or 64
+	end
+	if TouchLayout and (def.Type == "Dropdown" or def.Type == "Textbox" or def.Type == "ColorPicker" or def.Type == "Keybind") then
+		return 78
 	end
 	if def.Type == "Label" then
 		return def.Height or 36
@@ -211,8 +215,8 @@ local function BuildSlider(parent, def)
 	})
 
 	local trackBtn = Utils.CreateButton(root, {
-		Size = UDim2.new(1, -24, 0, 20),
-		Position = UDim2.new(0, 12, 0, 34),
+		Size = UDim2.new(1, -24, 0, 24),
+		Position = UDim2.new(0, 12, 0, TouchLayout and 42 or 34),
 		Transparency = 1,
 		ZIndex = 2,
 	})
@@ -289,9 +293,11 @@ local function BuildSlider(parent, def)
 		refs.Set(minV + alpha * (maxV - minV), true)
 	end
 
-	trackBtn.MouseButton1Down:Connect(function(input)
-		State.SliderDrag = refs
-		refs.ApplyFromInput(input)
+	trackBtn.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			State.SliderDrag = refs
+			refs.ApplyFromInput(input)
+		end
 	end)
 
 	applyVisual()
@@ -316,15 +322,15 @@ local function BuildDropdown(parent, def)
 		Text = def.Text or "",
 		TextSize = 14,
 		Color = PALETTE.PrimaryText,
-		Position = UDim2.new(0, 12, 0, 0),
-		Size = UDim2.new(1, -226, 1, 0),
+		Position = UDim2.new(0, 12, 0, TouchLayout and 4 or 0),
+		Size = TouchLayout and UDim2.new(1, -24, 0, 20) or UDim2.new(1, -226, 1, 0),
 		ZIndex = 2,
 	})
 
 	local face = Utils.CreateButton(root, {
-		Size = UDim2.new(0, 190, 0, 36),
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
+		Size = TouchLayout and UDim2.new(1, -24, 0, 38) or UDim2.new(0, 190, 0, 36),
+		AnchorPoint = TouchLayout and Vector2.new(0, 0) or Vector2.new(1, 0.5),
+		Position = TouchLayout and UDim2.new(0, 12, 0, 34) or UDim2.new(1, -12, 0.5, 0),
 		Bg = Hex("#191919"),
 		Corner = 9,
 		ZIndex = 2,
@@ -343,12 +349,13 @@ local function BuildDropdown(parent, def)
 
 	Icons.Make(face, "chevron-down", 16, PALETTE.SecondaryText, UDim2.new(1, -20, 0.5, 0), Vector2.new(0.5, 0.5), 3)
 
-	local popupHeight = #options * 38 + 8
+	local popupWidth = TouchLayout and 190 or 190
+	local popupHeight = #options * 42 + 8
 	local popup = Instance.new("Frame")
 	popup.Name = "DropdownPopup"
 	popup.AnchorPoint = Vector2.new(1, 0)
 	popup.Position = UDim2.new(1, -12, 1, 4)
-	popup.Size = UDim2.new(0, 190, 0, popupHeight)
+	popup.Size = UDim2.new(0, popupWidth, 0, popupHeight)
 	popup.BackgroundColor3 = Hex("#1B1B1B")
 	popup.BorderSizePixel = 0
 	popup.ClipsDescendants = true
@@ -376,8 +383,8 @@ local function BuildDropdown(parent, def)
 
 	for i, option in ipairs(options) do
 		local btn = Utils.CreateButton(popup, {
-			Size = UDim2.new(1, -8, 0, 36),
-			Position = UDim2.new(0, 4, 0, 4 + (i - 1) * 38),
+			Size = UDim2.new(1, -8, 0, 40),
+			Position = UDim2.new(0, 4, 0, 4 + (i - 1) * 42),
 			Transparency = 1,
 			Corner = 8,
 			ZIndex = 61,
@@ -431,7 +438,7 @@ local function BuildDropdown(parent, def)
 			section.ZIndex = 1
 		end
 		root.ZIndex = 1
-		local tw = Utils.TweenObj(popup, { Size = UDim2.new(0, 190, 0, 0) }, 0.16)
+		local tw = Utils.TweenObj(popup, { Size = UDim2.new(0, popupWidth, 0, 0) }, 0.16)
 		tw.Completed:Connect(function()
 			popup.Visible = false
 		end)
@@ -445,8 +452,8 @@ local function BuildDropdown(parent, def)
 		end
 		root.ZIndex = 60
 		popup.Visible = true
-		popup.Size = UDim2.new(0, 190, 0, 0)
-		Utils.TweenObj(popup, { Size = UDim2.new(0, 190, 0, popupHeight) }, 0.18)
+		popup.Size = UDim2.new(0, popupWidth, 0, 0)
+		Utils.TweenObj(popup, { Size = UDim2.new(0, popupWidth, 0, popupHeight) }, 0.18)
 	end
 
 	face.Activated:Connect(function()
@@ -582,16 +589,16 @@ local function BuildTextbox(parent, def)
 			Text = def.Text,
 			TextSize = 14,
 			Color = PALETTE.PrimaryText,
-			Position = UDim2.new(0, 12, 0, 0),
-			Size = UDim2.new(1, -238, 1, 0),
+			Position = UDim2.new(0, 12, 0, TouchLayout and 4 or 0),
+			Size = TouchLayout and UDim2.new(1, -24, 0, 20) or UDim2.new(1, -238, 1, 0),
 			ZIndex = 2,
 		})
 	end
 
 	local box = Instance.new("TextBox")
-	box.AnchorPoint = Vector2.new(1, 0.5)
-	box.Position = UDim2.new(1, -12, 0.5, 0)
-	box.Size = UDim2.new(0, 200, 0, 36)
+	box.AnchorPoint = TouchLayout and Vector2.new(0, 0) or Vector2.new(1, 0.5)
+	box.Position = TouchLayout and UDim2.new(0, 12, 0, 34) or UDim2.new(1, -12, 0.5, 0)
+	box.Size = TouchLayout and UDim2.new(1, -24, 0, 38) or UDim2.new(0, 200, 0, 36)
 	box.BackgroundColor3 = PALETTE.InputBg
 	box.BorderSizePixel = 0
 	box.Font = Enum.Font.Gotham
@@ -656,17 +663,17 @@ local function BuildColorPicker(parent, def)
 		Text = def.Text or "",
 		TextSize = 14,
 		Color = PALETTE.PrimaryText,
-		Position = UDim2.new(0, 12, 0, 0),
-		Size = UDim2.new(1, -194, 1, 0),
+		Position = UDim2.new(0, 12, 0, TouchLayout and 4 or 0),
+		Size = TouchLayout and UDim2.new(1, -24, 0, 20) or UDim2.new(1, -194, 1, 0),
 		ZIndex = 2,
 	})
 
 	local current = def.Value or Hex("#FFB52E")
 
 	local swatch = Utils.CreateButton(root, {
-		Size = UDim2.new(0, 148, 0, 34),
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
+		Size = TouchLayout and UDim2.new(1, -24, 0, 38) or UDim2.new(0, 148, 0, 34),
+		AnchorPoint = TouchLayout and Vector2.new(0, 0) or Vector2.new(1, 0.5),
+		Position = TouchLayout and UDim2.new(0, 12, 0, 34) or UDim2.new(1, -12, 0.5, 0),
 		Bg = current,
 		Corner = 9,
 		ZIndex = 2,
@@ -681,7 +688,7 @@ local function BuildColorPicker(parent, def)
 		ZIndex = 3,
 	})
 
-	local cols = 4
+	local cols = TouchLayout and 3 or 4
 	local rows = math.ceil(#COLOR_PRESETS / cols)
 	local popupW = 8 + cols * 52 + (cols - 1) * 6 + 8
 	local popupH = 8 + rows * 26 + (rows - 1) * 6 + 8
@@ -793,15 +800,15 @@ local function BuildKeybind(parent, def)
 		Text = def.Text or "",
 		TextSize = 14,
 		Color = PALETTE.PrimaryText,
-		Position = UDim2.new(0, 12, 0, 0),
-		Size = UDim2.new(1, -190, 1, 0),
+		Position = UDim2.new(0, 12, 0, TouchLayout and 4 or 0),
+		Size = TouchLayout and UDim2.new(1, -24, 0, 20) or UDim2.new(1, -190, 1, 0),
 		ZIndex = 2,
 	})
 
 	local btn = Utils.CreateButton(root, {
-		Size = UDim2.new(0, 150, 0, 36),
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
+		Size = TouchLayout and UDim2.new(1, -24, 0, 38) or UDim2.new(0, 150, 0, 36),
+		AnchorPoint = TouchLayout and Vector2.new(0, 0) or Vector2.new(1, 0.5),
+		Position = TouchLayout and UDim2.new(0, 12, 0, 34) or UDim2.new(1, -12, 0.5, 0),
 		Bg = PALETTE.InputBg,
 		Corner = 8,
 		ZIndex = 2,
@@ -842,6 +849,10 @@ local function BuildKeybind(parent, def)
 	end
 
 	btn.Activated:Connect(function()
+		if TouchLayout then
+			keyLabel.Text = "Keyboard only"
+			return
+		end
 		State.ListeningBind = refs
 		keyLabel.Text = "Press a key"
 		Utils.TweenObj(keyStroke, { Color = PALETTE.Accent }, 0.12)
