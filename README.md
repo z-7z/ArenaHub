@@ -28,6 +28,23 @@ Modules/
 
 المكتبة نفسها **لا تحتوي أي تبويبات جاهزة** — كل التبويبات تُبنى عبر الـ API كما في `Example.lua`، وهو سكربت كامل يمكنك نسخه وتعديله كبداية لأي سكربت حقيقي.
 
+## التشغيل برابط واحد (Executor مثل Delta)
+
+الصق سطر `Loader.lua` في الـ Executor وسيحمّل Example والمكتبة من GitHub تلقائياً:
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/Example.lua"))()
+```
+
+أو حمّل المكتبة فقط داخل سكربتك:
+
+```lua
+local Main = loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/TabsBarGUI.lua"))()
+Main.Create()
+```
+
+ملف `TabsBarGUI.lua` نسخة مجمّعة تلقائياً من `Main.lua` وكل ملفات `Modules/` — بعد أي تعديل على المصادر أعد بناءه بـ `python3 tools/build.py`. و `Example.lua` نفسه يعمل في الوضعين: إن وجد مجلد `TabsBarGUI` في ReplicatedStorage استخدمه، وإلا حمّل المكتبة من الرابط.
+
 ## الأيقونات (صور حقيقية)
 
 - كل أيقونات الواجهة صور `ImageLabel` من Sprite Sheets لأيقونات **Lucide** (نفس أسلوب الصورة المرجعية: خطوط رفيعة)، مدمجة في `Modules/Icons.luau` كخريطة اسم ← Asset ID + Offset.

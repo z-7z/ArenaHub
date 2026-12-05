@@ -1,5 +1,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Main = require(ReplicatedStorage:WaitForChild("TabsBarGUI"):WaitForChild("Main"))
+local Main
+local libFolder = ReplicatedStorage:FindFirstChild("TabsBarGUI")
+if libFolder then
+	Main = require(libFolder:WaitForChild("Main"))
+else
+	Main = loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/ArenaHub/main/TabsBarGUI.lua"))()
+end
 
 Main.Create()
 
