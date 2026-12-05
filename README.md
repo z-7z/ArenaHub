@@ -1,15 +1,12 @@
-# TabsBarGUI — Roblox Tabs Bar GUI (Luau)
+# TabsBarGUI — مكتبة واجهات Roblox كاملة (Luau)
 
-واجهة Roblox احترافية بلغة **Luau فقط** و **Instance API فقط**، مبنية من الصفر لمطابقة التصميم المرجعي (Dark Mode بسيط ومسطّح: شريط أيقونات أيسر + Sidebar بمجموعات + لوحة رئيسية ببطاقات)، بدون أي صور خارجية أو مكتبات أو HTML/CSS/JS.
+مكتبة GUI متكاملة بلغة **Luau فقط** و **Instance API فقط**، بدون أي صور خارجية أو مكتبات. كل عنصر فيها **حقيقي ويعمل**: التبويبات قابلة للإضافة والحذف والسحب وإعادة الترتيب، والودجتس (Toggle / Slider / Dropdown / Buttons / Textbox / ColorPicker / Keybind) مربوطة بوظائف فعلية تغيّر الواجهة مباشرة.
 
-## التشغيل في Roblox Studio
+## التشغيل
 
-1. افتح مشروعك في Roblox Studio.
-2. من `StarterPlayer` ← `StarterPlayerScripts` أضف **LocalScript**.
-3. الصق محتوى [`src/TabsBarGUI.luau`](src/TabsBarGUI.luau) كاملاً داخله.
-4. اضغط **Play** — ستظهر الواجهة مباشرة بالـ Demo المطابق للصورة.
-
-لا حاجة لأي Assets: الأيقونات رموز Unicode مضمّنة في الخطوط (`⌂ ☰ ♥ ✂` إلخ). لو ظهر رمز معين كمربع على جهازك، غيّر حرف الحقل `Icon` الخاص به من مكان تعريفه في الملف.
+1. في Roblox Studio من `StarterPlayer` ← `StarterPlayerScripts` أضف **LocalScript**.
+2. الصق محتوى [`src/TabsBarGUI.luau`](src/TabsBarGUI.luau) كاملاً (الملف بدون أي تعليقات).
+3. اضغط **Play**.
 
 ## بنية المشروع
 
@@ -17,73 +14,97 @@
 ArenaHub/
 ├── README.md
 └── src/
-    └── TabsBarGUI.luau   ← الملف الكامل (LocalScript واحد جاهز)
+    └── TabsBarGUI.luau   ← المكتبة كاملة في ملف واحد جاهز
 ```
 
-## التصميم (مطابق للصورة المرجعية)
+## التصميم
 
-| العنصر | التفاصيل |
+- Rail أيسر `#090909` بأيقونات رمادية، المحدد داخل مربع `#303030`، شارة برتقالية `#FFB52E`.
+- Sidebar ‏`#090909` بتبويبات ومجموعات قابلة للطي وعدّادات.
+- لوحة رئيسية `#111111` بحواف مستديرة، Breadcrumb وعنوان أبيض.
+- صفحات Kanban ببطاقات `#202020` مع مؤشر تقدم برتقالي، وصفحات Sections للودجتس.
+- كل الألوان في جدول `PALETTE` وكل الأبعاد في جدول `SIZES` أعلى الملف.
+
+## إصلاح مشكلة تداخل التبويبات عند التصغير
+
+- كل Tween جديد **يلغي** أي Tween سابق على نفس الخاصية لنفس العنصر، فلا تتراكم حركات متعارضة أثناء الطي/السحب/التبديل.
+- عند تغيّر حجم الشاشة يُطبّق المقياس فوراً وتُصفّى مواضع الصفوف لحظياً (بدون انتظار حركات).
+- على الشاشات الضيقة (أقل من 700px) يتحوّل الـ Sidebar تلقائياً لوضع **Compact** (أيقونات فقط بعرض 64) فلا تتداخل النصوص أبداً، ويمكن تفعيله يدوياً من Toggle.
+
+## تبويبات المكتبة التجريبية (كلها حقيقية)
+
+| التبويب | المحتوى والوظائف |
 |---|---|
-| الخلفية العامة | `#080808` بحواف مستديرة (`UICorner 18`) وحدّ خارجي خفيف |
-| Rail الأيسر | عرض `56px`، خلفية `#090909`، أيقونات رمادية رفيعة، المحدد داخل مربع `#303030` مستدير، شارة برتقالية `#FFB52E` |
-| Tabs Sidebar | عرض `230px`، عنوان Cases، مجموعات قابلة للطي (Status / Department)، عدّادات رمادية بخط Code، صفوف `34px` مستديرة |
-| اللوحة الرئيسية | خلفية `#111111` داخل إطار بحواف `14px`، Breadcrumb في الأعلى، عنوان كبير أبيض، ثم أعمدة وبطاقات `#202020` |
-| البطاقات | اسم المريض أبيض، الكود رمادي بخط أحادي، مؤشر تقدم من 5 مقاطع برتقالية `#FFB52E`، مؤقّت أحادي على اليمين |
+| **All** | لوحة Discharge Planner: الضغط على البطاقة يعبّي التقدم، والضغط على بطاقة مكتملة ينقلها للعمود التالي |
+| **Controls** | Toggle للحركات، Toggle للعدّادات، Toggle للوضع المضغوط، Slider لعرض الـ Sidebar، Slider لتجاوز مقياس الواجهة، أزرار (تبويب عشوائي، مسح/استعادة الشارة، إعادة ضبط الكل) |
+| **Appearance** | Dropdown لثيم اللون (8 ألوان تغيّر كل العناصر البرتقالية فوراً)، ColorPicker مخصص، Slider لانحناء الزوايا، Toggle لتأثير Hover على البطاقات |
+| **Input** | Textbox بحث يفلتر تبويبات الـ Sidebar أثناء الكتابة، Keybind لإخفاء/إظهار الواجهة (الافتراضي `G`)، Textbox لإعادة تسمية التبويب النشط |
 
-الألوان والأبعاد كلها مجمّعة في جدولَي `PALETTE` و `SIZES` في أعلى الملف — عدّلها من مكان واحد لتغيير الهوية بالكامل.
+## الودجتس المدعومة
 
-## الميزات
-
-- **تبويبات حقيقية**: كل Tab في الـ Sidebar له صفحة مستقلة في اللوحة الرئيسية، والتنقل بينها بحركة انزلاق ناعمة مع Fade للعنوان.
-- **إضافة / حذف / إعادة ترتيب**: صفوف `+ Add Status` و `+ Add Department` تضيف Tab جديداً فعلياً، وزر `✕` يظهر عند المرور فوق الصف للحذف، ويمكن **سحب أي صف لإعادة ترتيبه** داخل مجموعته (الصفوف الأخرى تتحرك بسلاسة لتفسح المكان).
-- **مجموعات قابلة للطي**: النقر على عنوان المجموعة (Status / Department) يطوي/يفتح تبويباتها مع تدوير السهم.
-- **Hover ناعم**: كل العناصر (Rail، صفوف، بطاقات، أزرار) لها انتقالات `TweenService` خفيفة بدون Glow أو Blur.
-- **تجاوب الشاشات**: `UIScale` يُحسب من `ViewportSize` فيصغر/يكبر اللوحة تلقائياً على الشاشات المختلفة.
-- **عداد ذكي**: عدّاد `All` = مجموع تبويبات مجموعة Status ويتحدث تلقائياً عند الإضافة/الحذف/تعديل العدّادات.
-- **Rail تفاعلي**: النقر يبدّل العنصر المحدد، وفتح عنصر الحافظة يخفي شارة `8`.
+`Toggle` (مع وصف اختياري) • `Slider` (Min/Max/Increment/Suffix/Decimals، سحب حقيقي) • `Dropdown` (قائمة منبثقة بحركة فتح) • `Button` (Primary/Secondary/Danger) • `Textbox` (Callback عند Enter + OnChanged لحظي) • `ColorPicker` (12 لوناً جاهزاً + عرض Hex) • `Keybind` (التقاط أي زر كيبورد) • `Label` • `Divider` • أقسام `Section` بعناوين وعناوين فرعية.
 
 ## واجهة البرمجة (API)
 
-الملف LocalScript واحد، وكل الدوال التالية متاحة داخل نفس الملف (استدعِها من قسم الـ Demo في نهاية الملف أو أضفها بعده):
+الدوال التالية متاحة داخل نفس الملف (استدعِها من قسم Demo في نهايته أو أضفها بعده):
 
 ```lua
--- إنشاء مجموعة جديدة (بدون عنوان: مرّر nil)
 local groupId = TabsBarGUI.AddGroup("Status")
 
--- إضافة Tab مع صفحة مخصصة بأعمدة وبطاقات
+-- تبويب بصفحة ودجتس (Sections)
 TabsBarGUI.AddTab(groupId, {
-    Name = "Needs review",
-    Icon = "◉",
-    Count = 3,
-    Title = "Needs review",          -- عنوان الصفحة (اختياري، الافتراضي Name)
-    Subtitle = "Waiting for a clinician.", -- اختياري
-    Columns = {
-        { Title = "Queue", Cards = {
-            { Name = "Sara Lindqvist", Code = "SURG-21", Progress = 2, Time = "04:10" },
-            { Name = "Jonas Weber",    Code = "SURG-22", Progress = 5, Time = "00:31" },
+    Name = "Settings", Icon = "⚙",
+    Title = "Settings", Subtitle = "Real controls",
+    Sections = {
+        { Title = "General", Subtitle = "Main options", Controls = {
+            { Type = "Toggle", Id = "godmode", Text = "God mode", Default = false,
+              Callback = function(v) print("God:", v) end },
+            { Type = "Slider", Id = "speed", Text = "Walk speed", Min = 16, Max = 100, Value = 16,
+              Increment = 1, Suffix = "", Callback = function(v) print(v) end },
+            { Type = "Dropdown", Id = "mode", Text = "Mode", Options = { "A", "B" }, Value = "A",
+              Callback = function(v) print(v) end },
+            { Type = "Button", Text = "Apply", Style = "Primary", Callback = function() print("clicked") end },
+            { Type = "Textbox", Id = "name", Text = "Name", Placeholder = "Type + Enter",
+              Callback = function(text) print(text) end },
+            { Type = "ColorPicker", Id = "col", Text = "Color", Value = Color3.fromRGB(255, 181, 46),
+              Callback = function(c) print(c) end },
+            { Type = "Keybind", Id = "key", Text = "Bind", Key = Enum.KeyCode.G,
+              Callback = function(k) print(k.Name) end },
         }},
     },
 })
 
--- بدون Columns تُبنى صفحة تلقائية ببطاقات تجريبية مولّدة من اسم التبويب
+-- تبويب بصفحة أعمدة وبطاقات (Columns)
+TabsBarGUI.AddTab(groupId, {
+    Name = "Board", Icon = "☰",
+    Columns = { { Title = "Queue", Cards = {
+        { Name = "Sara Lindqvist", Code = "SURG-21", Progress = 2, Time = "04:10" } } } },
+})
 
-TabsBarGUI.AddCard(tabId, 1, { Name = "Mia Rossi", Code = "SURG-30", Progress = 3, Time = "02:44" }) -- (tabId, columnIndex, card)
+TabsBarGUI.AddCard(tabId, 1, { Name = "Mia Rossi", Code = "SURG-30", Progress = 3, Time = "02:44" })
 TabsBarGUI.AddColumn(tabId, { Title = "Done", Cards = {} })
 
-TabsBarGUI.SelectTab(tabId)          -- التبديل لتبويب معين
-TabsBarGUI.RenameTab(tabId, "Open")  -- إعادة تسمية
-TabsBarGUI.SetTabCount(tabId, 12)    -- تعديل العدّاد
-TabsBarGUI.MoveTab(tabId, 2)         -- إعادة ترتيب برمجياً داخل المجموعة
-TabsBarGUI.RemoveTab(tabId)          -- حذف (مع حركة تلاشٍ)
+TabsBarGUI.SelectTab(tabId)
+TabsBarGUI.RenameTab(tabId, "Open")
+TabsBarGUI.SetTabCount(tabId, 12)
+TabsBarGUI.MoveTab(tabId, 2)
+TabsBarGUI.RemoveTab(tabId)
 
-TabsBarGUI.SelectRailItem("clipboard") -- تحديد أيقونة في الشريط الأيسر
-TabsBarGUI.SetRailBadge("clipboard", "3") -- شارة رقمية (nil للإخفاء)
-TabsBarGUI.Destroy()                    -- إزالة الواجهة بالكامل
+TabsBarGUI.SetControl("speed", 50, true)     -- ضبط أي ودجت (الثالث: تشغيل الـ Callback)
+TabsBarGUI.GetControl("godmode"):Set(true)   -- أو عبر مرجع الودجت نفسه
+TabsBarGUI.SetAccent("#4DA3FF")              -- تغيير اللون الأساسي فوراً
+TabsBarGUI.SetSidebarWidth(260)
+TabsBarGUI.SetCompact(true)
+TabsBarGUI.SetTabFilter("sur")               -- فلترة التبويبات ("" للإلغاء)
+TabsBarGUI.ToggleInterface()                 -- إخفاء/إظهار الواجهة
+TabsBarGUI.ResetSettings()                   -- إعادة ضبط كل شيء للافتراضي
+TabsBarGUI.SelectRailItem("clipboard")
+TabsBarGUI.SetRailBadge("clipboard", "3")
+TabsBarGUI.Destroy()
 ```
 
-## التخصيص السريع
+## التخصيص
 
-- **الألوان**: عدّل جدول `PALETTE` أعلى الملف.
-- **الأبعاد**: عدّل جدول `SIZES` (عرض الـ Sidebar، ارتفاع الصفوف/البطاقات...).
-- **الأيقونات**: غيّر حقل `Icon` في تعريف كل Tab (`RAIL_ITEMS` للـ Rail، و `BuildDemo` للـ Sidebar).
-- **بيانات الـ Demo**: عدّل قسم `BuildDemo` في نهاية الملف — احذف/أضف تبويباتك هناك وستُبنى الواجهة حولها.
+- **الألوان والأبعاد**: جدولا `PALETTE` و `SIZES` أعلى الملف.
+- **الأيقونات**: حقل `Icon` في تعريف كل Tab وكل عنصر Rail (رموز Unicode).
+- **البيانات**: قسم `BuildDemo` في نهاية الملف — عدّل التبويبات والمجموعات والودجتس هناك.
