@@ -1,110 +1,120 @@
 # TabsBarGUI — مكتبة واجهات Roblox كاملة (Luau)
 
-مكتبة GUI متكاملة بلغة **Luau فقط** و **Instance API فقط**، بدون أي صور خارجية أو مكتبات. كل عنصر فيها **حقيقي ويعمل**: التبويبات قابلة للإضافة والحذف والسحب وإعادة الترتيب، والودجتس (Toggle / Slider / Dropdown / Buttons / Textbox / ColorPicker / Keybind) مربوطة بوظائف فعلية تغيّر الواجهة مباشرة.
+مكتبة GUI احترافية بلغة **Luau فقط** و **Instance API فقط**، مقسّمة إلى ملفات منظمة، بدون أي صور خارجية من جهازك — الأيقونات **صور حقيقية** (Lucide Sprite Sheets مدمجة في المكتبة). كل التبويبات والودجتس حقيقية وتعمل: إضافة، حذف، سحب وإعادة ترتيب، تنقّل، طيّ وتوسيع مجموعات، وودجتس مربوطة بوظائف فعلية.
 
-## التشغيل
-
-1. في Roblox Studio من `StarterPlayer` ← `StarterPlayerScripts` أضف **LocalScript**.
-2. الصق محتوى [`src/TabsBarGUI.luau`](src/TabsBarGUI.luau) كاملاً (الملف بدون أي تعليقات).
-3. اضغط **Play**.
-
-## بنية المشروع
+## هيكل المشروع
 
 ```
-ArenaHub/
-├── README.md
-└── src/
-    └── TabsBarGUI.luau   ← المكتبة كاملة في ملف واحد جاهز
+Main.lua                  ← نقطة دخول المكتبة (ModuleScript)
+Example.lua               ← سكربت كامل جاهز يبني واجهة حقيقية عبر الـ API
+Modules/
+├── Theme.luau            ← الألوان والأبعاد والإعدادات
+├── State.luau            ← حالة المكتبة المشتركة
+├── Utils.luau            ← أدوات البناء والأنيميشن (Tween آمن ضد التعارض)
+├── Icons.luau            ← نظام الأيقونات (صور Lucide + تسجيل أيقوناتك)
+├── Widgets.luau          ← Toggle / Slider / Dropdown / Button / Textbox / ColorPicker / Keybind ...
+├── Pages.luau            ← صفحات المحتوى (Kanban بطاقات + Sections ودجتس)
+├── Tabs.luau             ← التبويبات والمجموعات والسحب والتنقل والـ Rail
+└── Window.luau           ← النافذة الرئيسية والتجاوب مع الشاشات
 ```
 
-## التصميم
+## طريقة التركيب في Roblox Studio
 
-- Rail أيسر `#090909` بأيقونات رمادية، المحدد داخل مربع `#303030`، شارة برتقالية `#FFB52E`.
-- Sidebar ‏`#090909` بتبويبات ومجموعات قابلة للطي وعدّادات.
-- لوحة رئيسية `#111111` بحواف مستديرة، Breadcrumb وعنوان أبيض.
-- صفحات Kanban ببطاقات `#202020` مع مؤشر تقدم برتقالي، وصفحات Sections للودجتس.
-- كل الألوان في جدول `PALETTE` وكل الأبعاد في جدول `SIZES` أعلى الملف.
+1. في `ReplicatedStorage` أنشئ **Folder** باسم `TabsBarGUI`.
+2. داخله أنشئ **ModuleScript** باسم `Main` والصق فيه محتوى `Main.lua`.
+3. داخله أيضاً أنشئ **Folder** باسم `Modules`، وداخلها ModuleScript لكل ملف في `Modules/` بنفس الاسم، والصق محتواه.
+4. في `StarterPlayer` ← `StarterPlayerScripts` أنشئ **LocalScript** باسم `Example` والصق فيه `Example.lua`.
+5. اضغط **Play**.
 
-## إصلاح مشكلة تداخل التبويبات عند التصغير
+المكتبة نفسها **لا تحتوي أي تبويبات جاهزة** — كل التبويبات تُبنى عبر الـ API كما في `Example.lua`، وهو سكربت كامل يمكنك نسخه وتعديله كبداية لأي سكربت حقيقي.
 
-- كل Tween جديد **يلغي** أي Tween سابق على نفس الخاصية لنفس العنصر، فلا تتراكم حركات متعارضة أثناء الطي/السحب/التبديل.
-- عند تغيّر حجم الشاشة يُطبّق المقياس فوراً وتُصفّى مواضع الصفوف لحظياً (بدون انتظار حركات).
-- على الشاشات الضيقة (أقل من 700px) يتحوّل الـ Sidebar تلقائياً لوضع **Compact** (أيقونات فقط بعرض 64) فلا تتداخل النصوص أبداً، ويمكن تفعيله يدوياً من Toggle.
+## الأيقونات (صور حقيقية)
 
-## تبويبات المكتبة التجريبية (كلها حقيقية)
+- كل أيقونات الواجهة صور `ImageLabel` من Sprite Sheets لأيقونات **Lucide** (نفس أسلوب الصورة المرجعية: خطوط رفيعة)، مدمجة في `Modules/Icons.luau` كخريطة اسم ← Asset ID + Offset.
+- في تعريف أي Tab مرّر اسم أيقونة: `Icon = "heart-pulse"`، أو رقم Asset مباشرة: `Icon = 16898613509`، أو رابط كامل: `Icon = "rbxassetid://..."`.
+- أيقوناتك الخاصة: ارفع صورتك كـ Decal في Roblox ثم `Main.Icons.Register("my-icon", ASSET_ID)` واستخدمها بنفس الطريقة.
+- الأيقونات قابلة للتلوين (`ImageColor3`) فتتغير مع الثيم والحالة تلقائياً.
 
-| التبويب | المحتوى والوظائف |
-|---|---|
-| **All** | لوحة Discharge Planner: الضغط على البطاقة يعبّي التقدم، والضغط على بطاقة مكتملة ينقلها للعمود التالي |
-| **Controls** | Toggle للحركات، Toggle للعدّادات، Toggle للوضع المضغوط، Slider لعرض الـ Sidebar، Slider لتجاوز مقياس الواجهة، أزرار (تبويب عشوائي، مسح/استعادة الشارة، إعادة ضبط الكل) |
-| **Appearance** | Dropdown لثيم اللون (8 ألوان تغيّر كل العناصر البرتقالية فوراً)، ColorPicker مخصص، Slider لانحناء الزوايا، Toggle لتأثير Hover على البطاقات |
-| **Input** | Textbox بحث يفلتر تبويبات الـ Sidebar أثناء الكتابة، Keybind لإخفاء/إظهار الواجهة (الافتراضي `G`)، Textbox لإعادة تسمية التبويب النشط |
+## ما يعمل فعلياً
 
-## الودجتس المدعومة
+- **كل التبويبات تتحرك**: اسحب أي تبويب لإعادة ترتيبه داخل مجموعته (الصفوف تتحرك بسلاسة)، وأيقونات الـ Rail أيضاً قابلة للسحب وإعادة الترتيب.
+- **التنقل والطي/التوسيع**: النقر على تبويب يبدّل صفحته بحركة انزلاق وتلاشي عنوان، والمجموعات تُطوى وتُوسّع بسلاسة بدون أي تداخل بين الصفوف.
+- **إضافة وحذف**: صفوف `+ Add ...` تضيف تبويبات حقيقية، وزر الحذف (يظهر عند المرور) يحذف مع تحديث العدّادات.
+- **ودجتس حقيقية**: Toggle، Slider (سحب فعلي)، Dropdown (قائمة منبثقة)، Buttons بثلاثة ستايلات، Textbox (Enter + تحديث لحظي)، ColorPicker، Keybind (التقاط أي زر)، Label، Divider — وكلها في Example مربوطة بتأثيرات حقيقية (ثيم اللون، عرض الـ Sidebar، مقياس الواجهة، إخفاء الواجهة بزر، بحث يفلتر التبويبات...).
+- **بطاقات تفاعلية**: الضغط على بطاقة يعبّي تقدمها، والضغط على المكتملة ينقلها للعمود التالي.
+- **بدون تعارض عند التصغير**: أنيميشنات آمنة (كل Tween يلغي المتعارض)، وSidebar يتحول تلقائياً لوضع Compact على الشاشات الضيقة.
 
-`Toggle` (مع وصف اختياري) • `Slider` (Min/Max/Increment/Suffix/Decimals، سحب حقيقي) • `Dropdown` (قائمة منبثقة بحركة فتح) • `Button` (Primary/Secondary/Danger) • `Textbox` (Callback عند Enter + OnChanged لحظي) • `ColorPicker` (12 لوناً جاهزاً + عرض Hex) • `Keybind` (التقاط أي زر كيبورد) • `Label` • `Divider` • أقسام `Section` بعناوين وعناوين فرعية.
-
-## واجهة البرمجة (API)
-
-الدوال التالية متاحة داخل نفس الملف (استدعِها من قسم Demo في نهايته أو أضفها بعده):
+## الـ API
 
 ```lua
-local groupId = TabsBarGUI.AddGroup("Status")
+local Main = require(game:GetService("ReplicatedStorage"):WaitForChild("TabsBarGUI"):WaitForChild("Main"))
 
--- تبويب بصفحة ودجتس (Sections)
-TabsBarGUI.AddTab(groupId, {
-    Name = "Settings", Icon = "⚙",
-    Title = "Settings", Subtitle = "Real controls",
+Main.Create()
+
+local groupId = Main.AddGroup("Status")
+local tabId = Main.AddTab(groupId, {
+    Name = "Open", Icon = "circle-dot", Count = 31,
+    Title = "Open", Subtitle = "Cases in progress",
+    CodePrefix = "OPEN",
+})
+
+
+Main.AddTab(groupId, {
+    Name = "Board", Icon = "layout-grid",
+    Columns = { { Title = "Queue", Cards = {
+        { Name = "Sara Lindqvist", Code = "SURG-21", Progress = 2, Time = "04:10" } } } },
+})
+Main.AddCard(tabId, 1, { Name = "Mia Rossi", Code = "SURG-30", Progress = 3, Time = "02:44" })
+Main.AddColumn(tabId, { Title = "Done", Cards = {} })
+
+
+Main.AddTab(groupId, {
+    Name = "Settings", Icon = "settings",
     Sections = {
         { Title = "General", Subtitle = "Main options", Controls = {
-            { Type = "Toggle", Id = "godmode", Text = "God mode", Default = false,
-              Callback = function(v) print("God:", v) end },
-            { Type = "Slider", Id = "speed", Text = "Walk speed", Min = 16, Max = 100, Value = 16,
-              Increment = 1, Suffix = "", Callback = function(v) print(v) end },
+            { Type = "Toggle", Id = "god", Text = "God mode", Default = false,
+              Callback = function(v) print(v) end },
+            { Type = "Slider", Id = "speed", Text = "Walk speed", Min = 16, Max = 100, Value = 16, Suffix = "",
+              Callback = function(v) print(v) end },
             { Type = "Dropdown", Id = "mode", Text = "Mode", Options = { "A", "B" }, Value = "A",
               Callback = function(v) print(v) end },
             { Type = "Button", Text = "Apply", Style = "Primary", Callback = function() print("clicked") end },
-            { Type = "Textbox", Id = "name", Text = "Name", Placeholder = "Type + Enter",
+            { Type = "Textbox", Id = "name", Text = "Name", Icon = "search", Placeholder = "Type + Enter",
               Callback = function(text) print(text) end },
             { Type = "ColorPicker", Id = "col", Text = "Color", Value = Color3.fromRGB(255, 181, 46),
               Callback = function(c) print(c) end },
             { Type = "Keybind", Id = "key", Text = "Bind", Key = Enum.KeyCode.G,
               Callback = function(k) print(k.Name) end },
+            { Type = "Label", Text = "Some hint text" },
+            { Type = "Divider" },
         }},
     },
 })
 
--- تبويب بصفحة أعمدة وبطاقات (Columns)
-TabsBarGUI.AddTab(groupId, {
-    Name = "Board", Icon = "☰",
-    Columns = { { Title = "Queue", Cards = {
-        { Name = "Sara Lindqvist", Code = "SURG-21", Progress = 2, Time = "04:10" } } } },
-})
+Main.SelectTab(tabId)
+Main.RenameTab(tabId, "Open cases")
+Main.SetTabCount(tabId, 12)
+Main.MoveTab(tabId, 2)
+Main.RemoveTab(tabId)
 
-TabsBarGUI.AddCard(tabId, 1, { Name = "Mia Rossi", Code = "SURG-30", Progress = 3, Time = "02:44" })
-TabsBarGUI.AddColumn(tabId, { Title = "Done", Cards = {} })
-
-TabsBarGUI.SelectTab(tabId)
-TabsBarGUI.RenameTab(tabId, "Open")
-TabsBarGUI.SetTabCount(tabId, 12)
-TabsBarGUI.MoveTab(tabId, 2)
-TabsBarGUI.RemoveTab(tabId)
-
-TabsBarGUI.SetControl("speed", 50, true)     -- ضبط أي ودجت (الثالث: تشغيل الـ Callback)
-TabsBarGUI.GetControl("godmode"):Set(true)   -- أو عبر مرجع الودجت نفسه
-TabsBarGUI.SetAccent("#4DA3FF")              -- تغيير اللون الأساسي فوراً
-TabsBarGUI.SetSidebarWidth(260)
-TabsBarGUI.SetCompact(true)
-TabsBarGUI.SetTabFilter("sur")               -- فلترة التبويبات ("" للإلغاء)
-TabsBarGUI.ToggleInterface()                 -- إخفاء/إظهار الواجهة
-TabsBarGUI.ResetSettings()                   -- إعادة ضبط كل شيء للافتراضي
-TabsBarGUI.SelectRailItem("clipboard")
-TabsBarGUI.SetRailBadge("clipboard", "3")
-TabsBarGUI.Destroy()
+Main.SetControl("speed", 50, true)
+Main.GetControl("god"):Set(true)
+Main.SetAccent("#4DA3FF")
+Main.SetCornerRadius("card", 16)
+Main.SetSidebarWidth(260)
+Main.SetCompact(true)
+Main.SetTabFilter("sur")
+Main.ToggleInterface()
+Main.ResetSettings()
+Main.SelectRailItem("clipboard", true)
+Main.SetRailBadge("clipboard", "3")
+Main.Settings.ToggleKey = Enum.KeyCode.G
+Main.Icons.Register("logo", 123456789)
+Main.Destroy()
 ```
 
 ## التخصيص
 
-- **الألوان والأبعاد**: جدولا `PALETTE` و `SIZES` أعلى الملف.
-- **الأيقونات**: حقل `Icon` في تعريف كل Tab وكل عنصر Rail (رموز Unicode).
-- **البيانات**: قسم `BuildDemo` في نهاية الملف — عدّل التبويبات والمجموعات والودجتس هناك.
+- **الألوان والأبعاد والإعدادات**: `Modules/Theme.luau`.
+- **الأيقونات**: `Modules/Icons.luau` — أضف أو غيّر أي Asset ID + Offset.
+- **التجربة الكاملة**: عدّل `Example.lua` — هو نقطة البداية لأي سكربت حقيقي.

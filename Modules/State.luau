@@ -1,0 +1,27 @@
+local State = {
+	UI = {},
+	Groups = {},
+	GroupById = {},
+	TabsById = {},
+	PagesByTabId = {},
+	RailById = {},
+	RailOrder = {},
+	ControlRefs = {},
+	AccentRegistry = {},
+	CornerRegistry = {},
+	ActiveTweens = {},
+	ActiveTabId = nil,
+	SelectedRailId = nil,
+	DragState = nil,
+	RailDragState = nil,
+	SliderDrag = nil,
+	ListeningBind = nil,
+	OpenPopup = nil,
+	HeaderToken = 0,
+	CompactEffective = false,
+	IdCounter = 0,
+	NewTabCounter = 0,
+	Built = false,
+}
+
+return State
